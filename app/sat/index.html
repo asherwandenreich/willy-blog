@@ -116,7 +116,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .passage{font:18px/1.75 var(--serif);max-width:640px;margin:0 auto}
 .blank{display:inline-block;min-width:4.2em;border-bottom:1.5px solid var(--ink);vertical-align:baseline}
 .single{flex:1;overflow:auto;padding:28px 24px 48px}
-.single .inner{max-width:820px;margin:0 auto}
+.single .inner{max-width:880px;margin:0 auto}
+.dirtog{float:right;margin-left:12px;color:var(--blue);text-decoration:underline}
+.single .dirtog{float:none;margin-bottom:10px}
 .right-inner{max-width:640px;margin:0 auto}
 .qbar{display:flex;align-items:center;gap:12px;background:#f0f1f5;border-bottom:2px dashed #9da2b3;padding:0 10px 0 0;margin-bottom:18px;height:38px}
 .qnum{background:#1b1c20;color:#fff;font-weight:700;height:100%;min-width:38px;display:grid;place-items:center;font-variant-numeric:tabular-nums}
@@ -807,8 +809,17 @@ function renderQuestion() {
     }
     if (q.type === "spr") {
       const v = S.ans[q.id] || "";
-      work.innerHTML = `<div class="split spr">
-        <section class="pane"><div class="spr-dir"><h3>Student-produced response directions</h3>
+      const body = `${qbar(q)}
+          <div class="stem">${imgs(im.q, "Question")}</div>
+          <label for="spr" class="sr" style="font-size:13px;color:var(--muted)">Your answer</label><br>
+          <input id="spr" class="spr-in" inputmode="decimal" autocomplete="off" maxlength="6" value="${esc(v)}" ${locked(q) ? "disabled" : ""}>
+          <div class="preview">Answer Preview: <b id="pv">${esc(v)}</b></div>
+          ${explainHTML(q)}`;
+      // Hiding the directions gives the question image the full width, so it isn't scaled down.
+      work.innerHTML = PREF.hideDir
+        ? `<div class="single"><div class="inner"><button class="linkbtn dirtog" id="dirtog">Show directions</button>${body}</div></div>`
+        : `<div class="split spr">
+        <section class="pane"><div class="spr-dir"><button class="linkbtn dirtog" id="dirtog">Hide</button><h3>Student-produced response directions</h3>
           <ul><li>If you find more than one correct answer, enter only one.</li>
           <li>Positive answers can be up to 5 characters, negative answers up to 6 (the minus sign counts).</li>
           <li>For a fraction that doesn't fit, enter its decimal form.</li>
@@ -820,12 +831,8 @@ function renderQuestion() {
           <tr><td>2/3</td><td>2/3, .6666, .6667</td><td>0.66, .67</td></tr>
           <tr><td>−15</td><td>-15</td><td></td></tr></table></div></section>
         <div class="divider" aria-hidden="true"></div>
-        <section class="pane"><div class="right-inner">${qbar(q)}
-          <div class="stem">${imgs(im.q, "Question")}</div>
-          <label for="spr" class="sr" style="font-size:13px;color:var(--muted)">Your answer</label><br>
-          <input id="spr" class="spr-in" inputmode="decimal" autocomplete="off" maxlength="6" value="${esc(v)}" ${locked(q) ? "disabled" : ""}>
-          <div class="preview">Answer Preview: <b id="pv">${esc(v)}</b></div>
-          ${explainHTML(q)}</div></section></div>`;
+        <section class="pane"><div class="right-inner">${body}</div></section></div>`;
+      $("#dirtog").onclick = () => { PREF.hideDir = !PREF.hideDir; savePref(); renderQuestion(); };
       const inp = $("#spr");
       inp.oninput = () => { inp.value = inp.value.replace(/[^0-9./-]/g, "").slice(0, inp.value.startsWith("-") ? 6 : 5); S.ans[q.id] = inp.value; $("#pv").textContent = inp.value; renderBtns(); };
     } else {
