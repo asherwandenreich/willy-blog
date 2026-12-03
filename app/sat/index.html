@@ -614,9 +614,9 @@ function updTimer() {
   if (!S || view !== "test") return;
   const el = $("#tm"); if (!el) return;
   const spent = (Date.now() - S.start) / 1000;
-  if (S.timed && S.phase === "test" && spent >= S.limit) { S.timeUp = true; S.phase = "check"; renderTest(); return; }
+  if (S.timed && !S.over && S.phase === "test" && spent >= S.limit) { S.timeUp = true; S.phase = "check"; renderTest(); return; }
   const t = S.timed ? S.limit - spent : spent;
-  el.textContent = S.hideTimer ? "" : fmt(t);
+  el.textContent = S.hideTimer ? "" : S.over ? "+" + fmt(-t) : fmt(t);
   el.parentElement.classList.toggle("low", S.timed && t < 300 && !S.hideTimer);
 }
 
@@ -878,18 +878,20 @@ function renderBtns() {
   const ck = $("#chk"); if (ck) ck.onclick = () => { S.checked[q.id] = true; record(q, resultOf(q)); renderQuestion(); };
   const tr = $("#toRes"); if (tr) tr.onclick = finish;
 }
-function go(i) { S.i = Math.max(0, Math.min(S.qs.length - 1, i)); if (S.phase === "check") S.phase = "test"; closePop(); renderTest(); }
+// Leaving the time-up page means working past the limit; the clock then counts overtime.
+function go(i) { if (S.timeUp) { S.timeUp = false; S.over = true; } S.i = Math.max(0, Math.min(S.qs.length - 1, i)); if (S.phase === "check") S.phase = "test"; closePop(); renderTest(); }
 
 /* ---------- check-your-work page (end of set) ---------- */
 function renderCheck() {
   const answered = S.qs.filter(id => S.ans[id]).length;
   $("#work").innerHTML = `<div class="checkpage"><div class="inner">
     <h2>${S.timeUp ? "Time's up" : "Check your work"}</h2>
-    <p>${S.timeUp ? "Your time ran out. Submit to see how you did." : `You answered ${answered} of ${S.qs.length}. Select a number to go back to that question, or submit when you're ready.`}</p>
+    <p>${S.timeUp ? "Your time ran out. Submit to see how you did, or keep working past the limit." : `You answered ${answered} of ${S.qs.length}. Select a number to go back to that question, or submit when you're ready.`}</p>
     <div class="panel">${navGrid()}</div></div></div>`;
   $("#work").querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(+b.dataset.go));
-  $("#btns").innerHTML = `${S.timeUp ? "" : `<button class="pill blue" id="back">Back</button>`}<button class="pill blue" id="sub">Submit</button>`;
+  $("#btns").innerHTML = `${S.timeUp ? `<button class="pill line" id="cont">Continue working</button>` : `<button class="pill blue" id="back">Back</button>`}<button class="pill blue" id="sub">Submit</button>`;
   const bk = $("#back"); if (bk) bk.onclick = () => go(S.qs.length - 1);
+  const co = $("#cont"); if (co) co.onclick = () => { const i = S.qs.findIndex(id => !S.ans[id]); go(i < 0 ? S.qs.length - 1 : i); };
   $("#sub").onclick = submit;
 }
 function submit() {
