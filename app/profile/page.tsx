@@ -117,6 +117,11 @@ export default async function Profile({ searchParams }: PageProps<"/profile">) {
           {current === "" && (<>
             <h1 className={`${heading} mb-1`}>Welcome, {session.user.name}</h1>
             <p className="mb-8 text-sm text-zinc-500">{session.user.email}</p>
+            {admin && (
+              <Link href="/plan" className="mb-8 inline-flex items-center gap-2 rounded-full px-5 py-2 border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-950">
+                5-year plan <span aria-hidden>→</span>
+              </Link>
+            )}
             <NameForm name={session.user.name} />
             <SignOutButton />
           </>)}
