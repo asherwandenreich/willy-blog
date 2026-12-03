@@ -82,7 +82,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .confirm{display:inline-flex;gap:8px;align-items:center}
 
 /* ---------- test shell ---------- */
-.shell{height:100%;display:flex;flex-direction:column;background:#fff}
+.shell{height:100vh;height:100dvh;display:flex;flex-direction:column;background:#fff}
 .dash{height:3px;flex:none;background:repeating-linear-gradient(90deg,#1b1c20 0 14px,transparent 14px 20px,#324dc7 20px 34px,transparent 34px 40px,#e0a100 40px 54px,transparent 54px 60px)}
 .top{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding-block:10px;background:#fff;
   padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
@@ -104,7 +104,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 #calcbar button:hover{background:rgba(255,255,255,.15)}
 #calcbody{flex:1;min-height:0}
 #calcbody iframe{width:100%;height:100%;border:0;display:block}
-@media (max-width:700px){#calc,#calc.big{left:8px!important;right:8px;width:auto;top:auto!important;bottom:76px;height:58vh}}
+#calc.drag iframe{pointer-events:none}
+#calcgrip{position:absolute;right:0;bottom:0;width:20px;height:20px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,#9da2b3 50% 58%,transparent 58% 70%,#9da2b3 70% 78%,transparent 78%)}
+@media (max-width:700px){#calc,#calc.big{left:8px!important;right:8px;width:auto!important;top:auto!important;bottom:76px;height:58vh!important}#calcgrip{display:none}}
 .work{flex:1;min-height:0;display:flex}
 .split{flex:1;display:grid;grid-template-columns:1fr 6px 1fr;min-height:0}
 .pane{overflow:auto;padding:32px 40px 40px;min-width:0}
@@ -140,6 +142,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .choice.bad .lt{background:var(--bad);border-color:var(--bad);color:#fff}
 .choice:disabled{cursor:default}
 .choice img,.stem img,.rat img{display:block;max-width:100%;height:auto}
+.choice img{mix-blend-mode:multiply}
 .strike{flex:none;width:30px;height:30px;border-radius:50%;border:1.5px solid #1b1c20;background:#fff;font:700 12px var(--sans);text-decoration:line-through}
 .strike.undo{border:0;text-decoration:underline;font-weight:500;width:auto;font-size:13px}
 .stem{display:grid;gap:6px;margin-bottom:20px}
@@ -258,6 +261,7 @@ details.cb .rat{margin-top:8px;color:var(--muted)}
 <div id="calc" role="dialog" aria-label="Graphing calculator" hidden>
   <div id="calcbar"><span>Calculator</span><span><button id="calcpop" aria-label="Open in its own window" title="Open in its own window (use this if the calculator is blank)">↗</button><button id="calcbig" aria-label="Expand" title="Expand">⤢</button><button id="calcx" aria-label="Close" title="Close">✕</button></span></div>
   <div id="calcbody"></div>
+  <div id="calcgrip" title="Drag to resize"></div>
 </div>
 
 <script src="data/bank.js"></script>
@@ -675,18 +679,29 @@ function toggleCalc(force) {
 (() => {
   const el = $("#calc"), bar = $("#calcbar");
   $("#calcx").onclick = () => toggleCalc(false);
-  $("#calcbig").onclick = () => { el.classList.toggle("big"); $("#calcbig").setAttribute("aria-label", el.classList.contains("big") ? "Collapse" : "Expand"); };
+  $("#calcbig").onclick = () => { el.style.width = el.style.height = ""; el.classList.toggle("big"); $("#calcbig").setAttribute("aria-label", el.classList.contains("big") ? "Collapse" : "Expand"); };
   $("#calcpop").onclick = popDesmos;
   bar.addEventListener("pointerdown", e => {
     if (e.target.closest("button")) return;
     const r = el.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
-    bar.setPointerCapture(e.pointerId);
+    bar.setPointerCapture(e.pointerId); el.classList.add("drag");
     const move = ev => {
       el.style.left = Math.max(0, Math.min(innerWidth - 80, ev.clientX - dx)) + "px";
       el.style.top = Math.max(0, Math.min(innerHeight - 40, ev.clientY - dy)) + "px";
     };
     bar.addEventListener("pointermove", move);
-    bar.addEventListener("pointerup", () => bar.removeEventListener("pointermove", move), { once: true });
+    bar.addEventListener("pointerup", () => { bar.removeEventListener("pointermove", move); el.classList.remove("drag"); }, { once: true });
+  });
+  const grip = $("#calcgrip");
+  grip.addEventListener("pointerdown", e => {
+    const r = el.getBoundingClientRect();
+    grip.setPointerCapture(e.pointerId); el.classList.add("drag");
+    const move = ev => {
+      el.style.width = Math.max(280, Math.min(innerWidth - r.left, ev.clientX - r.left)) + "px";
+      el.style.height = Math.max(220, Math.min(innerHeight - r.top, ev.clientY - r.top)) + "px";
+    };
+    grip.addEventListener("pointermove", move);
+    grip.addEventListener("pointerup", () => { grip.removeEventListener("pointermove", move); el.classList.remove("drag"); }, { once: true });
   });
 })();
 
