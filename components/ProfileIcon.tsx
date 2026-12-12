@@ -8,6 +8,8 @@ const ICONS: Record<string, React.ReactNode> = {
     requests: <><path d="M2.5 9.5 4.2 3.5h7.6l1.7 6v3h-11z" /><path d="M2.5 9.5h3l1 1.5h3l1-1.5h3" /></>,
     // College: a graduation cap
     college: <><path d="M1.5 6 8 3l6.5 3L8 9z" /><path d="M4.5 7.6v2.9c0 1 1.6 2 3.5 2s3.5-1 3.5-2V7.6M14.5 6v3.5" /></>,
+    // SAT: an answer sheet with a bubble filled in
+    sat: <><circle cx="4" cy="4.5" r="1.7" /><circle cx="4" cy="11.5" r="1.7" fill="currentColor" /><path d="M8.5 4.5h5M8.5 11.5h5" /></>,
     // Shopping: a cart
     shopping: <><path d="M1.5 2.5h2l1.6 7.5h7l1.4-5.5H4.3" /><circle cx="6" cy="12.8" r="0.9" /><circle cx="11.5" cy="12.8" r="0.9" /></>,
     // Backend: a server rack

@@ -1,6 +1,5 @@
 import UiMenu from "./UiMenu";
 import NavLink from "./NavLink";
-import { box } from "./navBox";
 import { getSession, ADMIN_EMAILS } from "@/lib/auth";
 
 async function Nav() {
@@ -22,8 +21,6 @@ async function Nav() {
         {admin && <NavLink href="/calories">Calories</NavLink>}
         {admin && <NavLink href="/wardrobe">Wardrobe</NavLink>}
         {admin && <NavLink href="/followback">Instagram</NavLink>}
-        {/* plain <a>: /sat is a route handler serving a standalone page, not a React page */}
-        {admin && <a href="/sat" className={box}>SAT</a>}
         <NavLink href="/calendar">Calendar</NavLink>
         <NavLink href="/profile">Profile</NavLink>
       </nav>

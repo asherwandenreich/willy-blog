@@ -76,13 +76,13 @@ export default async function Profile({ searchParams }: PageProps<"/profile">) {
   if (!session) return <main><SignInForm /></main>;
 
   const admin = ADMIN_EMAILS.includes(session.user.email);
-  // the sidebar's choices; ?tab= picks which one fills the main area
-  const tabs = admin
-    ? [{ tab: "", label: "Home" }, { tab: "requests", label: "Blog requests" }, { tab: "college", label: "College" }, { tab: "shopping", label: "Shopping" }, { tab: "backend", label: "Backend" }]
+  // the sidebar's choices; ?tab= picks which one fills the main area. One with an href is a link to its own page instead.
+  const tabs: { tab: string; label: string; href?: string }[] = admin
+    ? [{ tab: "", label: "Home" }, { tab: "requests", label: "Blog requests" }, { tab: "college", label: "College" }, { tab: "sat", label: "SAT", href: "/sat" }, { tab: "shopping", label: "Shopping" }, { tab: "backend", label: "Backend" }]
     : [{ tab: "", label: "Home" }, { tab: "contribute", label: "Contribute a blog" }, { tab: "message", label: "Send a message" }];
   const params = await searchParams;
   const asked = params.tab;
-  const current = tabs.find((t) => t.tab === asked)?.tab ?? "";
+  const current = tabs.find((t) => t.tab === asked && !t.href)?.tab ?? "";
 
   // the College page's own tab row picks the school (?school=)
   const colleges = current === "college" ? await loadColleges() : [];
@@ -95,11 +95,12 @@ export default async function Profile({ searchParams }: PageProps<"/profile">) {
     <main className="flex-1 flex flex-col sm:flex-row">
       <aside className="profile-aside sm:w-56 shrink-0 flex sm:flex-col gap-1 p-3 border-b sm:border-b-0 sm:border-r border-zinc-200 dark:border-zinc-800 overflow-x-auto">
         {tabs.map((t) => {
-          const Tab = t.tab === "backend" ? BackendLink : Link;
+          // plain <a> for an href: /sat is a route handler serving a standalone page, not a React page
+          const Tab = t.href ? "a" : t.tab === "backend" ? BackendLink : Link;
           return (
           <Tab
             key={t.tab}
-            href={t.tab ? `/profile?tab=${t.tab}` : "/profile"}
+            href={t.href ?? (t.tab ? `/profile?tab=${t.tab}` : "/profile")}
             aria-current={t.tab === current ? "page" : undefined}
             className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${t.tab === current
               ? "bg-zinc-100 dark:bg-zinc-900 font-bold"
