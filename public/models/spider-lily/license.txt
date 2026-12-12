@@ -9,3 +9,5 @@ Model License:
 
 If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
 This work is based on "Spider Lily (Lycoris Radiata)" (https://sketchfab.com/3d-models/spider-lily-lycoris-radiata-1c7b5a307dbd40218adf2c7fcd88d8cd) by OsianOHM (https://sketchfab.com/OsianOHM) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Changed for this site: lily.glb is a simplified copy with fewer triangles and smaller textures (scripts/lily-lod.mjs).

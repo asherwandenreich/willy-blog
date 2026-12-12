@@ -55,7 +55,7 @@ export default function UiMenu() {
                 aria-expanded={open}
                 aria-controls="ui-menu"
                 onClick={() => setOpen(!open)}
-                className={`flex h-7 w-7 items-center justify-center gap-[2px] rounded-full text-zinc-500 transition-colors
+                className={`relative after:absolute after:-inset-2 flex h-7 w-7 items-center justify-center gap-[2px] rounded-full text-zinc-500 transition-colors
                     hover:bg-zinc-100 dark:hover:bg-zinc-900 ${open ? "bg-zinc-100 dark:bg-zinc-900" : ""}`}
             >
                 {[0, 1, 2].map((i) => (

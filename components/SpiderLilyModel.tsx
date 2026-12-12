@@ -1,12 +1,12 @@
 "use client";
 
-import { useGLTF } from "@react-three/drei";
-import { Suspense, useLayoutEffect, useMemo, useRef } from "react";
+import { PerformanceMonitor, useGLTF } from "@react-three/drei";
+import { Suspense, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
-    AdditiveBlending, BufferGeometry, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute,
-    InstancedMesh, Material, Matrix4, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry,
-    Quaternion, ShaderMaterial, Vector3,
+    AdditiveBlending, BufferGeometry, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, Frustum,
+    InstancedMesh, Material, Matrix4, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry,
+    Quaternion, ShaderMaterial, Sphere, Vector3,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import SceneReady from "./SceneReady";
@@ -28,6 +28,7 @@ const pick = <T,>(r: () => number, list: T[]) => list[Math.floor(r() * list.leng
 
 // How wide the field is at depth z, so nothing gets placed off-screen.
 const CAMERA_Z = 5.5;
+const CAMERA = { position: [0, 1.55, CAMERA_Z] as Vec3, rotation: [-0.12, 0, 0] as Vec3, fov: 55, far: 80 };
 // `spread` 1.3 covers screens up to ~2.5x wider than tall.
 const halfWidth = (z: number, margin: number, spread = 1.3) => margin + (CAMERA_Z - z) * spread;
 // The detailed lilies only cover the middle; simple ones fill the sides.
@@ -57,6 +58,15 @@ function addWind(material: Material, strength: number, lift = 0) {
     return material;
 }
 
+// With reduced motion on, the field is a still picture: no wind clock, and the canvas only draws when it has to.
+const REDUCED = "(prefers-reduced-motion: reduce)";
+const watchReduced = (onChange: () => void) => {
+    const query = matchMedia(REDUCED);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+};
+const useReducedMotion = () => useSyncExternalStore(watchReduced, () => matchMedia(REDUCED).matches);
+
 function WindClock() {
     useFrame((state) => {
         wind.value = state.clock.elapsedTime;
@@ -66,9 +76,30 @@ function WindClock() {
 
 // ---------- drawing many copies ----------
 
-// One InstancedMesh with a copy of `geometry` at every item.
-function Scatter({ geometry, material, items }: { geometry: BufferGeometry; material: Material; items: Item[] }) {
+// The camera never moves, so anything outside its view, or past `far` where the fog has swallowed it, is never
+// drawn. Most of the field is off to the sides (it covers very wide screens), above all on a phone.
+function inView(items: Item[], geometry: BufferGeometry, aspect: number, far: number) {
+    const camera = new PerspectiveCamera(CAMERA.fov, aspect, 0.1, far);
+    camera.position.set(...CAMERA.position);
+    camera.rotation.set(...CAMERA.rotation);
+    camera.updateMatrixWorld();
+    const view = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    geometry.computeBoundingSphere();
+    const reach = geometry.boundingSphere!.center.length() + geometry.boundingSphere!.radius;
+    const ball = new Sphere();
+    return items.filter((item) => {
+        ball.center.set(...item.position);
+        ball.radius = reach * Math.max(...(item.scale ?? [1])) + 0.5; // and some room to sway
+        return view.intersectsSphere(ball);
+    });
+}
+
+// One InstancedMesh with a copy of `geometry` at every item in view.
+function Scatter({ geometry, material, items: all, far }: { geometry: BufferGeometry; material: Material; items: Item[]; far: number }) {
     const ref = useRef<InstancedMesh>(null);
+    // rounded up in steps, so dragging the window's edge doesn't re-plant the field on every pixel
+    const aspect = useThree((state) => Math.ceil((state.size.width / Math.max(state.size.height, 1)) * 4) / 4);
+    const items = useMemo(() => inView(all, geometry, aspect, far), [all, geometry, aspect, far]);
     useLayoutEffect(() => {
         const mesh = ref.current!;
         const o = new Object3D();
@@ -83,9 +114,8 @@ function Scatter({ geometry, material, items }: { geometry: BufferGeometry; mate
         });
         mesh.instanceMatrix.needsUpdate = true;
         if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-        mesh.computeBoundingSphere();
     }, [items]);
-    return <instancedMesh ref={ref} args={[geometry, material, items.length]} />;
+    return <instancedMesh ref={ref} args={[geometry, material, items.length]} frustumCulled={false} />;
 }
 
 // Give a shape a colour per vertex, so different parts can be merged into one shape.
@@ -120,34 +150,43 @@ const nearLilies: Item[] = (() => {
     return items;
 })();
 
-function NearLilies() {
-    const { nodes } = useGLTF("/models/spider-lily/scene.gltf");
-    const lily = nodes["LycorisRadiata_LycorisRadiataTexture_0"] as Mesh;
-    const shape = useMemo(() => {
+const FRONT = 2.4; // nearer the camera than this, a lily is big enough on screen to need the finer copy
+const frontLilies = nearLilies.filter((l) => l.position[2] > FRONT), midLilies = nearLilies.filter((l) => l.position[2] <= FRONT);
+
+// Both copies are cut down from the 39k-triangle original by scripts/lily-lod.mjs.
+function NearLilies({ far }: { far: number }) {
+    const { nodes } = useGLTF("/models/spider-lily/lily.glb");
+    const shapes = useMemo(() => ["lod_0", "lod_1"].map((name) => {
+        const lily = nodes[name] as Mesh;
         lily.updateWorldMatrix(true, false);
         return lily.geometry.clone().applyMatrix4(lily.matrixWorld);
-    }, [lily]);
+    }), [nodes]);
     const material = useMemo(() => {
-        const m = (lily.material as MeshStandardMaterial).clone();
+        const m = ((nodes.lod_0 as Mesh).material as MeshStandardMaterial).clone();
         m.color.set("#d84848"); // deep, saturated red like the photo
         return addWind(m, 0.12);
-    }, [lily]);
-    return <Scatter geometry={shape} material={material} items={nearLilies} />;
+    }, [nodes]);
+    return (
+        <>
+            <Scatter geometry={shapes[0]} material={material} items={frontLilies} far={far} />
+            <Scatter geometry={shapes[1]} material={material} items={midLilies} far={far} />
+        </>
+    );
 }
 
 // Further away: a simple home-made lily (stem + ring of petals + long stamens).
-// ponytail: ~100 triangles each instead of 39k; fog and distance hide the difference.
+// ponytail: ~60 triangles each; the ends of the stem and spikes are left open; fog and distance hide the difference.
 function makeSimpleLily() {
     const up = new Vector3(0, 1, 0);
     const head = new Vector3(0, 0.45, 0);
     const parts: BufferGeometry[] = [];
 
-    const stem = new CylinderGeometry(0.006, 0.008, 0.45, 4, 1);
+    const stem = new CylinderGeometry(0.006, 0.008, 0.45, 4, 1, true);
     stem.translate(0, 0.225, 0);
     parts.push(paint(stem, "#3f6e2c"));
 
     const spike = (length: number, radius: number, dir: Vector3, color: string) => {
-        const g = new ConeGeometry(radius, length, 3, 1);
+        const g = new ConeGeometry(radius, length, 3, 1, true);
         g.translate(0, length / 2, 0);
         g.applyQuaternion(new Quaternion().setFromUnitVectors(up, dir.normalize()));
         g.translate(head.x, head.y, head.z);
@@ -181,10 +220,10 @@ const farLilies: Item[] = (() => {
     return items;
 })();
 
-function FarLilies() {
+function FarLilies({ far }: { far: number }) {
     const shape = useMemo(() => makeSimpleLily(), []);
     const material = useMemo(() => addWind(new MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }), 0.14), []);
-    return <Scatter geometry={shape} material={material} items={farLilies} />;
+    return <Scatter geometry={shape} material={material} items={farLilies} far={far} />;
 }
 
 // ---------- grass ----------
@@ -218,11 +257,11 @@ const blades: Item[] = (() => {
     });
 })();
 
-function Grass() {
+function Grass({ far }: { far: number }) {
     const shape = useMemo(() => makeBlade(), []);
     const material = useMemo(
         () => addWind(new MeshStandardMaterial({ vertexColors: true, side: DoubleSide }), 0.18), []);
-    return <Scatter geometry={shape} material={material} items={blades} />;
+    return <Scatter geometry={shape} material={material} items={blades} far={far} />;
 }
 
 // ---------- trees ----------
@@ -455,7 +494,7 @@ const ivy: Item[] = (() => {
     return items;
 })();
 
-function Leaves({ glow }: { glow: string }) {
+function Leaves({ glow, far }: { glow: string; far: number }) {
     const shape = useMemo(() => {
         const g = new CircleGeometry(0.1, 5).scale(1.5, 0.8, 1); // a small pointed oval
         return paint(g, (y) => new Color().setScalar(0.85 + y * 2));
@@ -465,8 +504,8 @@ function Leaves({ glow }: { glow: string }) {
     const clinging = useMemo(() => new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, roughness: 0.9 }), []);
     return (
         <>
-            <Scatter geometry={shape} material={canopy} items={leaves} />
-            <Scatter geometry={shape} material={clinging} items={ivy} />
+            <Scatter geometry={shape} material={canopy} items={leaves} far={far} />
+            <Scatter geometry={shape} material={clinging} items={ivy} far={far} />
         </>
     );
 }
@@ -553,9 +592,12 @@ const NIGHT = {
 
 export default function SpiderLilyModel({ onReady }: { onReady?: () => void }) {
     const night = useDarkMode();
-    const look = night ? NIGHT : DAY;
+    const look = night ? NIGHT : DAY, far = look.fog[1];
+    const still = useReducedMotion();
+    // a touch softer than a sharp screen can show, and plain 1x if this device can't keep up
+    const [dpr, setDpr] = useState(() => Math.min(devicePixelRatio, 1.5));
     return (
-        <Canvas flat camera={{ position: [0, 1.55, CAMERA_Z], rotation: [-0.12, 0, 0], fov: 55, far: 80 }}>
+        <Canvas flat camera={CAMERA} dpr={dpr} frameloop={still ? "demand" : "always"}>
             <color attach="background" args={[look.haze]} />
             <fog attach="fog" args={[look.haze, look.fog[0], look.fog[1]]} />
             <hemisphereLight args={[...look.sky]} />
@@ -563,15 +605,16 @@ export default function SpiderLilyModel({ onReady }: { onReady?: () => void }) {
             <directionalLight position={[3, 6, 8]} intensity={look.front.intensity} color={look.front.color} />
             {night && <Fireflies />}
             <Ground color={look.ground} />
-            <Leaves glow={look.leafGlow} />
-            <Grass />
-            <FarLilies />
+            <Leaves glow={look.leafGlow} far={far} />
+            <Grass far={far} />
+            <FarLilies far={far} />
             <Suspense fallback={null}>
                 <Trunks />
-                <NearLilies />
+                <NearLilies far={far} />
                 <SceneReady onReady={onReady} />
             </Suspense>
-            <WindClock />
+            {!still && <WindClock />}
+            {!still && <PerformanceMonitor onDecline={() => setDpr(1)} />}
         </Canvas>
     );
 }

@@ -1,5 +1,4 @@
-import { headers } from "next/headers";
-import { initAuth, ADMIN_EMAILS } from "@/lib/auth";
+import { getSession, ADMIN_EMAILS } from "@/lib/auth";
 import dbConnect from "@/lib/mongoose";
 import Project from "@/lib/ProjectModel";
 import ProjectCard from "@/components/ProjectCard";
@@ -39,10 +38,8 @@ const PROJECTS: ProjectType[] = [
 ];
 
 export default async function Projects() {
-  const session = await (await initAuth()).api.getSession({ headers: await headers() });
+  const [session, saved] = await Promise.all([getSession(), dbConnect().then(() => Project.find().lean<ProjectType[]>())]);
   const admin = !!session && ADMIN_EMAILS.includes(session.user.email);
-  await dbConnect();
-  const saved = await Project.find().lean<ProjectType[]>();
   const projects = PROJECTS.map((p) => {
     const s = saved.find((d) => d.key === p.key);
     return s ? { key: p.key, name: s.name, when: s.when ?? "", about: s.about ?? "", links: (s.links ?? []).map(({ label, href }) => ({ label, href })), image: s.image } : p;

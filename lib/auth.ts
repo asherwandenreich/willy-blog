@@ -1,6 +1,9 @@
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { APIError } from "better-auth/api";
+import { getSessionCookie } from "better-auth/cookies";
+import { headers } from "next/headers";
+import { cache } from "react";
 import dbConnect from "./mongoose";
 import { NAME_MAX } from "./names";
 
@@ -14,7 +17,7 @@ function cleanName(name: unknown) {
     return n;
 }
 
-export async function initAuth() {
+async function createAuth() {
     const mongooseInstance = await dbConnect();
     const client = mongooseInstance.connection.getClient();
     const instance = betterAuth({
@@ -41,3 +44,19 @@ export async function initAuth() {
     
         return instance;
     }
+
+// Set up once per server and reused: every page needs it, some more than once.
+let auth: ReturnType<typeof createAuth> | undefined;
+export function initAuth() {
+    return auth ??= createAuth().catch((e) => {
+        auth = undefined; // try again on the next request
+        throw e;
+    });
+}
+
+// Who's signed in, or null. Asked once per page view however many components want to know, and answered without the
+// database when the browser sent no sign-in cookie, which is nearly every visitor.
+export const getSession = cache(async () => {
+    const sent = await headers();
+    return getSessionCookie(sent) ? (await initAuth()).api.getSession({ headers: sent }) : null;
+});

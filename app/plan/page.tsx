@@ -1,7 +1,6 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { initAuth, ADMIN_EMAILS } from "@/lib/auth";
+import { getSession, ADMIN_EMAILS } from "@/lib/auth";
 import dbConnect from "@/lib/mongoose";
 import Plan from "@/lib/PlanModel";
 import PlanEditor from "@/components/PlanEditor";
@@ -39,7 +38,7 @@ Backup plans (if X doesn't happen, I do Y)
 
 // Willy's 5-year plan: private, admins only, saved as he types (linked from his profile's home)
 export default async function PlanPage() {
-  const session = await (await initAuth()).api.getSession({ headers: await headers() });
+  const session = await getSession();
   if (!session || !ADMIN_EMAILS.includes(session.user.email)) redirect("/");
   await dbConnect();
   const plan = await Plan.findOne().lean<{ body?: string; updatedAt?: Date }>();

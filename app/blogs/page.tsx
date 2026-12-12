@@ -1,8 +1,7 @@
 import type { PostType } from "../post/actions";
 import Post, { byline } from "@/lib/PostModel";
 import dbConnect from "@/lib/mongoose";
-import { initAuth, ADMIN_EMAILS } from "@/lib/auth";
-import { headers } from "next/headers";
+import { getSession, ADMIN_EMAILS } from "@/lib/auth";
 import Link from "next/link";
 import PostMenu from "@/components/PostMenu";
 import Cover from "@/components/Cover";
@@ -18,7 +17,7 @@ const frost = "rounded-2xl bg-white/60 dark:bg-black/45 backdrop-blur-md";
 function PostCard({ post, admin, side }: { post: PostType; admin: boolean; side: "a" | "b" }) {
   return (
     <div id={`post-${post.id}`} className={`${side} reveal`}>
-      <article className={`relative overflow-hidden transition-colors hover:bg-white/80 dark:hover:bg-black/65 ${frost}`}>
+      <article className={`relative overflow-hidden transition-colors hover:bg-white/80 active:bg-white/90 dark:hover:bg-black/65 dark:active:bg-black/75 ${frost}`}>
         <Cover
           image={post.image}
           className={post.image ? "" : "px-4 pt-4 pr-12"}
@@ -38,10 +37,11 @@ function PostCard({ post, admin, side }: { post: PostType; admin: boolean; side:
 // The stream and its scenery, then, as you scroll, the camera rises to look down on the river and the posts
 // line its banks, newest first, alternating sides.
 export default async function Page() {
-  const session = await (await initAuth()).api.getSession({ headers: await headers() });
+  const [session, posts] = await Promise.all([
+    getSession(),
+    dbConnect().then(() => Post.find().sort({ date: -1 })) as Promise<PostType[]>,
+  ]);
   const admin = !!session && ADMIN_EMAILS.includes(session.user.email);
-  await dbConnect();
-  const posts = (await Post.find().sort({ date: -1 })) as PostType[];
   const rows: PostType[][] = [];
   for (let i = 0; i < posts.length; i += 2) rows.push(posts.slice(i, i + 2));
 

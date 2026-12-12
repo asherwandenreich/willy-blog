@@ -1,16 +1,15 @@
 import type { PostType } from "@/app/post/actions";
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
 import Link from "next/link";
 import Post, { byline } from "@/lib/PostModel";
 import dbConnect from "@/lib/mongoose";
-import { initAuth, ADMIN_EMAILS } from "@/lib/auth";
+import { getSession, ADMIN_EMAILS } from "@/lib/auth";
 import Cover from "@/components/Cover";
 import RedactedText from "@/components/RedactedText";
 
 async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const session = await (await initAuth()).api.getSession({ headers: await headers() });
+  const session = await getSession();
   const admin = !!session && ADMIN_EMAILS.includes(session.user.email);
   await dbConnect();
   const post = (await Post.findOne({ id: id })) as PostType;

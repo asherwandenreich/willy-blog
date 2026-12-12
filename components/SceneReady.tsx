@@ -7,8 +7,9 @@ import { useFrame } from "@react-three/fiber";
 // after the scene first draws, so a loading screen can fade out.
 export default function SceneReady({ onReady }: { onReady?: () => void }) {
     const frames = useRef(0);
-    useFrame(() => {
+    useFrame(({ invalidate }) => {
         if (++frames.current === 3) onReady?.();
+        if (frames.current < 3) invalidate(); // a canvas that only draws on demand needs asking for the next one
     });
     return null;
 }

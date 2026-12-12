@@ -127,6 +127,11 @@ body {
   font-family: var(--font-lastik), Arial, Helvetica, sans-serif; /* the Lily UI links set their own serif */
 }
 
+/* Buttons and button-like links dip the instant they're pressed. `scale`, not `transform`, so it never fights one.
+   Only these: a post card's title link stretches over its card, and scaling it would shrink what's being tapped. */
+:is(button, header nav a, a.rounded-full, .lily-nav > a, label:has([role="switch"])) { touch-action: manipulation; }
+:is(button:not(:disabled), header nav a, a.rounded-full, .lily-nav > a):active { scale: .96; }
+
 /* Lily UI links (components/LilyGarden.tsx), ported from the comp project's lily.css.
    Narrow screens: a list. Wide screens: LilyGarden places each link beside its own lily (data-side),
    gives it a round hover area over that flower (--cx, --cy, --r), moves it with the sway (--sx, --sy),

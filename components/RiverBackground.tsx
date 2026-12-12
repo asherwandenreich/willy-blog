@@ -1525,41 +1525,34 @@ function start(canvas: HTMLCanvasElement, host: HTMLElement, hero: HTMLElement, 
 
 // The first screen and the way off it, separate from the scene so it works without WebGL. My Blogs fades and
 // lifts away as you scroll (--hero-p, 0..1, on the page; app/blogs/timeline.css), and data-in-flow marks the page
-// once it's down at the posts (admins' Post button shows then). Between the two views the camera is mid-climb,
-// which looks wrong to stop on, so the page never rests there: My Blogs, or any scroll down from the first screen
-// (wheel, touch or keys), glides all the way through the climb to the river, and a scroll up from the top of the
-// timeline glides back.
+// once it's down at the posts (admins' Post button shows then). Scrolling is always the visitor's own: the camera
+// follows it. Between the two views the camera is mid-climb, which looks wrong to stop on, so a scroll that comes to
+// rest there is carried on the way it was going. Any new input (wheel, touch, key, scrollbar) takes over at once.
 function heroScroll(hero: HTMLElement) {
-    const easeInOut = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
-    let queued = false, glide = 0, gliding = false, touching = false, touchY = 0, lastY = scrollY, dir = 1, rest = 0, calm = 0;
-    const link = hero.querySelector<HTMLAnchorElement>('a[href="#river-flow"]');
+    const easeOut = (k: number) => 1 - (1 - k) ** 3; // sets off at speed, so it reads as the same scroll carrying on
+    let queued = false, glide = 0, touching = false, lastY = scrollY, dir = 1, rest = 0;
+    const off = new AbortController(), quiet = { passive: true, signal: off.signal };
     function glideTo(to: number) {
         cancelAnimationFrame(glide);
         if (matchMedia("(prefers-reduced-motion: reduce)").matches) return scrollTo({ top: to, behavior: "instant" });
-        const from = scrollY, ms = 1000 + Math.min(1, Math.abs(to - from) / innerHeight) * 1200, t0 = performance.now();
-        gliding = true;
+        const from = scrollY, ms = 300 + Math.min(1, Math.abs(to - from) / innerHeight) * 500, t0 = performance.now();
         const step = (now: number) => {
-            const k = Math.min(1, (now - t0) / ms);
-            scrollTo({ top: from + (to - from) * easeInOut(k), behavior: "instant" });
-            if (k < 1) glide = requestAnimationFrame(step);
-            else { gliding = false; calm = performance.now() + 500; } // let a trackpad's momentum die out first
+            const k = Math.min(1, Math.max(0, (now - t0) / ms));
+            scrollTo({ top: from + (to - from) * easeOut(k), behavior: "instant" });
+            glide = k < 1 ? requestAnimationFrame(step) : 0;
         };
         glide = requestAnimationFrame(step);
     }
-    // Whether a scroll this way is ours to turn into a glide: anything on the first screen or mid-climb, and
-    // scrolling up from the top of the timeline. Returns false to let the page scroll as usual.
-    function take(down: boolean) {
+    function settle() {
         const h = hero.offsetHeight;
-        if (!(scrollY < h - 2 || (!down && scrollY <= h + 2) || gliding || performance.now() < calm)) return false;
-        if (!gliding && performance.now() >= calm) glideTo(down ? h : 0);
-        return true;
-    }
-    function settle() { // a scroll that came to rest mid-climb (the scrollbar, momentum) goes on the way it was going
-        const h = hero.offsetHeight;
-        if (gliding || touching) return;
-        if (scrollY > 2 && scrollY < h - 2) glideTo(dir > 0 ? h : 0);
+        if (!glide && !touching && scrollY > 2 && scrollY < h - 2) glideTo(dir > 0 ? h : 0);
     }
     const later = () => { clearTimeout(rest); rest = window.setTimeout(settle, 160); };
+    const takeOver = () => { // let go of the page the moment there's new input
+        cancelAnimationFrame(glide);
+        glide = 0;
+        later();
+    };
     const onScroll = () => {
         dir = Math.sign(scrollY - lastY) || dir;
         lastY = scrollY;
@@ -1576,49 +1569,16 @@ function heroScroll(hero: HTMLElement) {
             page.style.setProperty("--nav-h", `${document.querySelector("header")?.offsetHeight ?? 40}px`);
         });
     };
-    const onWheel = (e: WheelEvent) => {
-        if (e.ctrlKey || !e.deltaY) return; // ctrl: pinch-zooming
-        if (take(e.deltaY > 0)) e.preventDefault();
-    };
-    const KEYS = new Set([" ", "PageDown", "PageUp", "ArrowDown", "ArrowUp", "End", "Home"]);
-    const onKey = (e: KeyboardEvent) => {
-        if (!KEYS.has(e.key) || (e.target as HTMLElement).closest?.("input, textarea, select, button, [contenteditable]")) return;
-        if (take(!["ArrowUp", "PageUp", "Home"].includes(e.key))) e.preventDefault();
-    };
-    const onTouch = (e: TouchEvent) => {
-        touching = e.type === "touchstart";
-        if (touching) touchY = e.touches[0]?.clientY ?? 0;
-        else later();
-    };
-    const onTouchMove = (e: TouchEvent) => {
-        if (e.touches.length > 1 || !e.cancelable) return; // two fingers: pinch-zooming
-        const dy = touchY - e.touches[0].clientY; // > 0: the finger moves up, scrolling down
-        if (Math.abs(dy) < 8) { // too small to tell which way yet; on the first screen, don't let the page start moving
-            if (scrollY < hero.offsetHeight - 2) e.preventDefault();
-            return;
-        }
-        if (take(dy > 0)) e.preventDefault();
-    };
-    const onLink = (e: MouseEvent) => { e.preventDefault(); glideTo(hero.offsetHeight); };
-    addEventListener("scroll", onScroll, { passive: true });
-    addEventListener("resize", onScroll, { passive: true });
-    addEventListener("wheel", onWheel, { passive: false });
-    addEventListener("keydown", onKey);
-    addEventListener("touchstart", onTouch, { passive: true });
-    addEventListener("touchend", onTouch, { passive: true });
-    addEventListener("touchmove", onTouchMove, { passive: false });
-    link?.addEventListener("click", onLink);
+    const onTouch = (e: TouchEvent) => { touching = e.touches.length > 0; takeOver(); };
+    for (const type of ["scroll", "resize"]) addEventListener(type, onScroll, quiet);
+    for (const type of ["wheel", "keydown", "pointerdown"]) addEventListener(type, takeOver, quiet);
+    for (const type of ["touchstart", "touchend", "touchcancel"] as const) addEventListener(type, onTouch, quiet);
+    hero.querySelector('a[href="#river-flow"]')?.addEventListener("click", (e) => { e.preventDefault(); glideTo(hero.offsetHeight); }, { signal: off.signal });
     onScroll();
     return () => {
+        off.abort();
         cancelAnimationFrame(glide);
         clearTimeout(rest);
-        removeEventListener("scroll", onScroll);
-        removeEventListener("wheel", onWheel);
-        removeEventListener("keydown", onKey);
-        removeEventListener("touchstart", onTouch);
-        removeEventListener("touchend", onTouch);
-        removeEventListener("touchmove", onTouchMove);
-        link?.removeEventListener("click", onLink);
     };
 }
 
@@ -1632,10 +1592,14 @@ export default function RiverBackground() {
     useEffect(() => {
         const hero = document.getElementById("river-hero")!, flow = document.getElementById("river-flow")!;
         const unhero = heroScroll(hero);
+        // A post's "Back to blogs" link (#post-...): the posts arrive after the loading screen, too late for the browser
+        // to find the one it was sent to. Next frame, once heroScroll has measured the nav it has to clear.
+        const back = scrollY < 2 && location.hash.startsWith("#post-") ? document.getElementById(location.hash.slice(1)) : null;
+        const landing = requestAnimationFrame(() => back?.scrollIntoView({ behavior: "instant" }));
         const s = start(canvas.current!, host.current!, hero, flow);
         scene.current = s;
         s?.start();
-        return () => { unhero(); s?.stop(); scene.current = null; };
+        return () => { cancelAnimationFrame(landing); unhero(); s?.stop(); scene.current = null; };
     }, []);
     useEffect(() => scene.current?.setDark(dark), [dark]);
 

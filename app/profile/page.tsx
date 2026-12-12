@@ -1,6 +1,5 @@
-import { headers } from "next/headers";
 import Link from "next/link";
-import { initAuth, ADMIN_EMAILS } from "@/lib/auth";
+import { getSession, ADMIN_EMAILS } from "@/lib/auth";
 import dbConnect from "@/lib/mongoose";
 import Inbox from "@/lib/InboxModel";
 import SignInForm from "@/components/SignInForm";
@@ -73,8 +72,7 @@ async function loadShopping(): Promise<ShoppingItem[]> {
 }
 
 export default async function Profile({ searchParams }: PageProps<"/profile">) {
-  const auth = await initAuth();
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getSession();
   if (!session) return <main><SignInForm /></main>;
 
   const admin = ADMIN_EMAILS.includes(session.user.email);

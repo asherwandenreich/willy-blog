@@ -28,6 +28,7 @@ function MonthArrow({ to, label, path, type }: { to: number | null; label: strin
     <Link
       href={to === 0 ? "/calendar" : `/calendar?month=${to}`}
       aria-label={label}
+      prefetch // the whole month, not just its loading state: the slide starts on the click
       transitionTypes={[type]}
       className={`${look} text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-900 dark:hover:text-zinc-100`}
     >
@@ -37,7 +38,7 @@ function MonthArrow({ to, label, path, type }: { to: number | null; label: strin
 }
 
 export default async function Calendar({ searchParams }: PageProps<"/calendar">) {
-  await connection(); // render on every visit, so "today" and the Todoist tasks are always current
+  await connection(); // render on every visit, so "today" is always current
   const tasks = await tasksByDay(); // public: everyone sees the tasks
 
   // ?month=-1 is last month, ?month=1 is next month; anything else is this month

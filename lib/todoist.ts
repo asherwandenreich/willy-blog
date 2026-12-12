@@ -16,7 +16,7 @@ export function pacificDay(date: string) {
 }
 
 // Every active task that has a due date, grouped by day ("YYYY-MM-DD").
-// ponytail: fetched fresh on every visit; add caching if the page gets real traffic (Todoist allows ~1000 requests / 15 min).
+// Todoist's answer is reused for a minute, so the page doesn't wait on it every visit; a new task can take that long to show.
 export async function tasksByDay(): Promise<Map<string, string[]>> {
     const days = new Map<string, string[]>();
     const token = process.env.TODOIST_API_TOKEN;
@@ -28,7 +28,7 @@ export async function tasksByDay(): Promise<Map<string, string[]>> {
             const url = new URL("https://api.todoist.com/api/v1/tasks");
             url.searchParams.set("limit", "200");
             if (cursor) url.searchParams.set("cursor", cursor);
-            const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+            const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, next: { revalidate: 60 } });
             if (!res.ok) throw new Error(`Todoist answered ${res.status}`);
             const page: Page = await res.json();
             for (const task of page.results) {
