@@ -14,7 +14,7 @@ export default function HomeTitle() {
 
     if (lilyUi) return (
         <div data-garden-clear className="px-6 lg:px-[8vw]">
-            <h1 className="mt-3 inline-block text-4xl font-bold rounded-xl px-3 py-1 bg-white/70 dark:bg-black/50 backdrop-blur">
+            <h1 className="mt-3 inline-block text-4xl font-bold px-3 py-1">
                 willy.work
             </h1>
         </div>

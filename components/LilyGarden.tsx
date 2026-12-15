@@ -1,20 +1,17 @@
 "use client";
 
-// Lily UI, ported from the comp project (~/Documents/congressional/lilies.js): red spider lilies on a
-// white page. On wide screens each main link sits just off its own flower; hovering (or focusing) a link
-// blooms that flower (petals open and stamens reach out via morph targets), the red warms, and the link
-// grows, all driven by one eased value per flower so they stay in step. Shapes are seeded.
+// Lily UI, ported from the comp project (~/Documents/congressional/lilies.js): red spider lilies casting
+// shadows on a white page, or glowing on black in dark mode. On wide screens each main link sits just off its own flower;
+// hovering (or focusing) a link blooms that flower (petals open and stamens reach out via morph targets), the
+// red warms, and the link grows, all driven by one eased value per flower so they stay in step. Shapes are seeded.
 
 import Link from "next/link";
-import { Instrument_Serif } from "next/font/google";
 import { RefObject, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import SceneReady from "./SceneReady";
 import { useDarkMode } from "./darkmode";
-
-const serif = Instrument_Serif({ weight: "400", subsets: ["latin"] });
 
 const LINKS = [
     { href: "/blogs", label: "Read the blog" },
@@ -154,6 +151,23 @@ function buildLily(rand: () => number, height: number) {
     return { top, geos };
 }
 
+// Light mode: daylight from the upper right, and the page itself as a wall just behind the lilies that catches
+// their soft shadows, which sway along with them.
+function Daylight() {
+    return (
+        <>
+            <ambientLight intensity={0.9} />
+            <directionalLight position={[6, 4.2, 7]} intensity={2.6} castShadow shadow-mapSize={[2048, 2048]} shadow-radius={4} shadow-bias={-0.0005}
+                shadow-camera-left={-9} shadow-camera-right={9} shadow-camera-top={7} shadow-camera-bottom={-7} shadow-camera-near={0.5} shadow-camera-far={24} />
+            <directionalLight position={[-4, -2, 2]} intensity={0.5} />
+            <mesh position={[0, 0, -2.6]} receiveShadow>
+                <planeGeometry args={[40, 20]} />
+                <shadowMaterial opacity={0.12} />
+            </mesh>
+        </>
+    );
+}
+
 type Shared = { links: RefObject<(HTMLAnchorElement | null)[]>; hover: RefObject<number[]> };
 type LilySpot = { seed: number; x: number; y: number; z: number; index?: number; gap?: number; drop?: number; side?: "left" };
 
@@ -210,6 +224,7 @@ function Lily({ seed, x, y, z, index, links, hover }: LilySpot & Shared) {
                 <mesh
                     key={k}
                     geometry={geos[k]}
+                    castShadow
                     material={mats[k]}
                     ref={(m) => {
                         if (m) {
@@ -301,15 +316,19 @@ export default function LilyGarden({ onReady }: { onReady?: () => void }) {
     return (
         <>
             <div className="fixed inset-0 -z-10 pointer-events-none" aria-hidden>
-                <Canvas camera={{ position: [0, 0, 10], fov: 35 }} dpr={[1, 2]} gl={{ alpha: true, antialias: true }}>
-                    <ambientLight intensity={0.7} />
-                    <directionalLight position={[3, 5, 4]} intensity={1.8} />
-                    <directionalLight position={[-4, -2, 2]} intensity={0.4} />
+                <Canvas camera={{ position: [0, 0, 10], fov: 35 }} dpr={[1, 2]} gl={{ alpha: true, antialias: true }} shadows="variance">
+                    {dark ? (
+                        <>
+                            <ambientLight intensity={0.7} />
+                            <directionalLight position={[3, 5, 4]} intensity={1.8} />
+                            <directionalLight position={[-4, -2, 2]} intensity={0.4} />
+                        </>
+                    ) : <Daylight />}
                     <Garden links={links} hover={hover} />
                     <SceneReady onReady={onReady} />
                 </Canvas>
             </div>
-            <nav className={`lily-nav ${serif.className}`}>
+            <nav className="lily-nav">
                 {LINKS.map((l, i) => (
                     <Link
                         key={l.href}

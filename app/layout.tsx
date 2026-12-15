@@ -15,10 +15,13 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-// Lastik by That That Type (free commercial license; the web may only use WOFF/WOFF2). One weight only.
-const lastik = localFont({
-  src: "./fonts/Lastik.woff2",
-  variable: "--font-lastik",
+// Manjusaka, Willy's own flared serif. It only has one weight, so it claims them all: otherwise browsers fake a
+// bold by smearing it. Mini apps with their own look (Backend, Wardrobe, Rustbreeder, SAT) set their own fonts.
+const manjusaka = localFont({
+  src: "./fonts/Manjusaka.woff2",
+  weight: "100 900",
+  variable: "--font-manjusaka",
+  adjustFontFallback: "Times New Roman",
 });
 
 export const metadata: Metadata = {
@@ -30,7 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en" suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} ${lastik.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${manjusaka.variable} h-full antialiased`}
     >
     <head>
       <script dangerouslySetInnerHTML={{__html: `

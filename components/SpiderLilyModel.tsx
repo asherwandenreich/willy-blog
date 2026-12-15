@@ -574,20 +574,98 @@ function Fireflies() {
     return <points geometry={geometry} material={material} frustumCulled={false} />;
 }
 
+// ---------- moonlight (night only) ----------
+
+// Low in the gap between the trunks, past where the fog ends, so nearer branches cross in front of it.
+const MOON: Vec3 = [7.2, 11.6, -54];
+// Where shafts reach the ground through gaps in the canopy: [x, z, width, strength]
+const SHAFTS: [number, number, number, number][] = [
+    [-5.5, -9, 1.5, 0.8], [-2.2, -5.5, 1.1, 0.9], [0.4, -8, 1.7, 1], [2.6, -3.6, 1, 0.8], [5.2, -8.5, 1.8, 0.75], [9, -10, 2, 0.6], [-10, -11, 2, 0.6],
+];
+
+// The moon with its halo, and shafts of light fanning out from above it.
+function Moonlight() {
+    const moon = useMemo(() => new ShaderMaterial({
+        transparent: true, depthWrite: false, blending: AdditiveBlending,
+        vertexShader: `
+            varying vec2 vP;
+            void main() { vP = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `
+            varying vec2 vP;
+            void main() {
+                float d = length(vP) / 0.085; // 1 at the moon's edge
+                float disc = smoothstep(1.03, 0.95, d);
+                vec2 p = vP / 0.085;
+                float seas = smoothstep(0.55, 0.0, length(p - vec2(-0.3, 0.3))) + smoothstep(0.4, 0.0, length(p - vec2(0.25, 0.1)))
+                           + 0.7 * smoothstep(0.35, 0.0, length(p - vec2(-0.15, -0.45)));
+                vec3 face = vec3(0.93, 0.95, 1.0) * (1.0 - 0.2 * min(seas, 1.0));
+                float edge = smoothstep(1.0, 0.2, length(vP)) * smoothstep(-0.3, 0.02, vP.y); // gone before the horizon
+                float halo = (0.42 * exp(-max(d - 1.0, 0.0) * 0.75) + 0.2 * exp(-d * 0.22)) * edge;
+                gl_FragColor = vec4(face * disc + vec3(0.48, 0.6, 1.0) * halo * (1.0 - disc), 1.0);
+            }`,
+    }), []);
+    const shafts = useMemo(() => {
+        const source = new Vector3(5, 18, -24), eye = new Vector3(...CAMERA.position);
+        const positions: number[] = [], uvs: number[] = [], info: number[] = [];
+        SHAFTS.forEach(([x, z, width, strength], i) => {
+            const foot = new Vector3(x, groundY(z), z);
+            // It fans out from above the moon as seen on screen, but stands upright at its own depth: leaning back, it
+            // would cut through the trunks. Narrower at the top.
+            const top = foot.clone().lerp(eye.clone().lerp(source, (eye.z - z) / (eye.z - source.z)), 0.95);
+            const side = new Vector3(top.y - foot.y, foot.x - top.x, 0).normalize();
+            const corner = (p: Vector3, w: number, u: number, v: number) => {
+                const c = p.clone().addScaledVector(side, (u - 0.5) * w);
+                return () => { positions.push(c.x, c.y, c.z); uvs.push(u, v); info.push(strength, i * 1.7); };
+            };
+            const a = corner(foot, width * 2, 0, 0), b = corner(foot, width * 2, 1, 0), c = corner(top, width, 1, 1), d = corner(top, width, 0, 1);
+            for (const put of [a, b, c, a, c, d]) put();
+        });
+        const geometry = new BufferGeometry();
+        geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+        geometry.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+        geometry.setAttribute("info", new Float32BufferAttribute(info, 2));
+        const material = new ShaderMaterial({
+            uniforms: { uTime: wind }, transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending,
+            vertexShader: `
+                attribute vec2 info;
+                varying vec2 vUv; varying vec2 vInfo;
+                void main() { vUv = uv; vInfo = info; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+            fragmentShader: `
+                uniform float uTime;
+                varying vec2 vUv; varying vec2 vInfo;
+                void main() {
+                    float across = sin(vUv.x * 3.14159);
+                    // finer rays inside each shaft, shifting slowly as the leaves above move
+                    float rays = 0.72 + 0.28 * sin(vUv.x * 17.0 + vInfo.y * 5.0 + uTime * 0.25) * sin(vUv.x * 9.0 - uTime * 0.17 + vInfo.y);
+                    float along = smoothstep(0.0, 0.22, vUv.y) * smoothstep(1.0, 0.45, vUv.y);
+                    float breathe = 0.85 + 0.15 * sin(uTime * 0.4 + vInfo.y * 3.0);
+                    gl_FragColor = vec4(vec3(0.5, 0.63, 1.0) * across * across * rays * along * breathe * vInfo.x * 0.26, 1.0);
+                }`,
+        });
+        return { geometry, material };
+    }, []);
+    return (
+        <>
+            <mesh position={MOON} material={moon}><planeGeometry args={[52, 52]} /></mesh>
+            <mesh geometry={shafts.geometry} material={shafts.material} frustumCulled={false} />
+        </>
+    );
+}
+
 // ---------- scene ----------
 
 // Warm autumn afternoon, or (in dark mode) a moonlit night with fireflies.
 const DAY = {
     haze: "#c9cf8f", fog: [6, 46], ground: "#3a3a1f", leafGlow: "#3b4210",
     sky: ["#fff1d2", "#4a3b22", 1.8] as const,
-    back: { color: "#ffd89a", intensity: 2.2 }, // low sun behind the trees
+    back: { from: [-4, 9, -12] as Vec3, color: "#ffd89a", intensity: 2.2 }, // low sun behind the trees
     front: { color: "#ffe9c4", intensity: 1.3 },
 };
 const NIGHT = {
-    haze: "#0c1424", fog: [3, 30], ground: "#10140f", leafGlow: "#000000",
-    sky: ["#5468a0", "#07080c", 0.55] as const,
-    back: { color: "#a9bdff", intensity: 1.2 }, // moonlight
-    front: { color: "#8090c0", intensity: 0.3 },
+    haze: "#101b31", fog: [3, 30], ground: "#0a0e0b", leafGlow: "#000000",
+    sky: ["#7f93cc", "#0b0d14", 0.8] as const,
+    back: { from: [4, 8, -12] as Vec3, color: "#cbd8ff", intensity: 3.8 }, // the moon, behind the trees: it rims the petals and bark
+    front: { color: "#9aa8d8", intensity: 0.45 },
 };
 
 export default function SpiderLilyModel({ onReady }: { onReady?: () => void }) {
@@ -601,8 +679,9 @@ export default function SpiderLilyModel({ onReady }: { onReady?: () => void }) {
             <color attach="background" args={[look.haze]} />
             <fog attach="fog" args={[look.haze, look.fog[0], look.fog[1]]} />
             <hemisphereLight args={[...look.sky]} />
-            <directionalLight position={[-4, 9, -12]} intensity={look.back.intensity} color={look.back.color} />
+            <directionalLight position={look.back.from} intensity={look.back.intensity} color={look.back.color} />
             <directionalLight position={[3, 6, 8]} intensity={look.front.intensity} color={look.front.color} />
+            {night && <Moonlight />}
             {night && <Fireflies />}
             <Ground color={look.ground} />
             <Leaves glow={look.leafGlow} far={far} />

@@ -40,8 +40,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Lastik font: licensed, must not be on public GitHub (scripts/font.mjs restores it on Vercel)
-/app/fonts/
+# The site's old font: licensed, must not be on public GitHub (old checkouts may still have it)
+/app/fonts/Lastik.woff2
 
 # Python bytecode (scripts/blender)
 __pycache__/

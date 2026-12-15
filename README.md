@@ -22,17 +22,7 @@ You need [Node.js](https://nodejs.org) 20.9 or newer and a MongoDB database (a f
    npm install
    ```
 
-2. **Add the font.** The site uses [Lastik](https://www.thatthattype.com/fonts/lastik) by That That
-   Type. Its license doesn't allow the font file on GitHub, so it isn't in this repo. Get the free
-   download from that page, then copy `Fonts/Lastik Free Font/WOFF/LastikFreeFont-Free.woff2` from the
-   zip to `app/fonts/Lastik.woff2`:
-
-   ```bash
-   mkdir -p app/fonts
-   cp "path/to/Lastik Free Font/WOFF/LastikFreeFont-Free.woff2" app/fonts/Lastik.woff2
-   ```
-
-3. **Create a `.env` file** in the project folder:
+2. **Create a `.env` file** in the project folder:
 
    ```bash
    MONGO_URI="mongodb+srv://USER:PASSWORD@CLUSTER.mongodb.net/DATABASE"
@@ -43,7 +33,7 @@ You need [Node.js](https://nodejs.org) 20.9 or newer and a MongoDB database (a f
 
    The Todoist token is under Settings → Integrations → Developer in Todoist.
 
-4. **Start it**
+3. **Start it**
 
    ```bash
    npm run dev
@@ -56,11 +46,10 @@ To post blogs, edit the About page and projects, and review blog requests, sign 
 with an email listed in `ADMIN_EMAILS` in `lib/auth.ts`.
 
 **Deploying on Vercel:** set the same variables in the Vercel project (with `BETTER_AUTH_URL` set to the
-live address), plus `LASTIK_WOFF2_BASE64`: the font file in base64 (`base64 -i app/fonts/Lastik.woff2 | pbcopy`
-on a Mac). `scripts/font.mjs` writes the font from it before each build.
+live address).
 
 **Deploying on AWS** (Lambda + CloudFront via [SST](https://sst.dev), all within AWS's always-free limits;
-`sst.config.ts` has the setup). It builds on your machine, so the font file just needs to be in `app/fonts/`.
+`sst.config.ts` has the setup). It builds on your machine.
 
 1. Install the [AWS CLI](https://aws.amazon.com/cli/) and sign in to the project (us-east-2) as the `willy` profile:
    `aws login --region us-east-2 --profile willy`. The sign-in lasts 12 hours and renews for 90 days.
