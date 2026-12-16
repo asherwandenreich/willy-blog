@@ -14,7 +14,7 @@ import SceneReady from "./SceneReady";
 import { useDarkMode } from "./darkmode";
 
 const LINKS = [
-    { href: "/blogs", label: "Read the blog" },
+    { href: "/blogs", label: "Blogs" },
     { href: "/calendar", label: "Calendar" },
     { href: "/projects", label: "Projects" },
 ];
@@ -242,12 +242,13 @@ function Lily({ seed, x, y, z, index, links, hover }: LilySpot & Shared) {
 // Wide screens: the spread-out garden, where three of the lilies carry the links (index).
 // Narrow screens: links stay in a list on the left, with a few lilies on the right.
 // x and z are world units, y is the flower head height (the view is about 6.3 tall, centred on 0).
+// Links sit low beside their stems (drop), where no flower passes behind the text.
 const WIDE: LilySpot[] = [
     { seed: 11, x: -4.3, z: 0.5, y: -0.4 },
-    { seed: 23, x: -3.0, z: -1.0, y: 0.6, index: 0, gap: 0.25, drop: 0.7 },
+    { seed: 23, x: -3.0, z: -1.0, y: 0.6, index: 0, side: "left", gap: 0.2, drop: 1.5 },
     { seed: 37, x: -1.7, z: 0.9, y: -1.0 },
     { seed: 41, x: -0.4, z: -0.6, y: 0.1 },
-    { seed: 53, x: 0.9, z: 0.3, y: 0.9, index: 1, side: "left" },
+    { seed: 53, x: 0.9, z: 0.3, y: 0.9, index: 1, side: "left", drop: 1.8 },
     { seed: 71, x: 2.1, z: -1.2, y: 0.4 },
     { seed: 67, x: 3.2, z: 0.8, y: -0.7, index: 2, side: "left" },
     { seed: 83, x: 4.3, z: -0.3, y: 0.8 },
@@ -263,7 +264,7 @@ const NARROW_BREAKPOINT = 720; // matches .lily-nav in globals.css
 function Garden({ links, hover }: Shared) {
     const { size, viewport, camera } = useThree();
     const vp = viewport.getCurrentViewport(camera, [0, 0, 0]);
-    const narrow = size.width < NARROW_BREAKPOINT;
+    const narrow = size.width < NARROW_BREAKPOINT || size.width < size.height * 1.15; // portrait tablets would cut off the outer links
 
     // Keep every flower below the header and the page title
     const clear = Math.max(...[...document.querySelectorAll("header, [data-garden-clear]")].map((el) => el.getBoundingClientRect().bottom), 0);
@@ -274,7 +275,7 @@ function Garden({ links, hover }: Shared) {
     // Put each link just under its flower, beside the stem (on the right unless side: 'left'; gap and drop
     // are how far from the stem and below the head, in world units), with a round hover area over the flower
     useLayoutEffect(() => {
-        if (narrow) return links.current.forEach((a) => a?.removeAttribute("style"));
+        if (narrow) return links.current.forEach((a) => { a?.removeAttribute("style"); a?.removeAttribute("data-side"); });
         camera.updateMatrixWorld();
         for (const l of lilies) {
             const a = l.index == null ? null : links.current[l.index];

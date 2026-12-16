@@ -148,7 +148,7 @@ body {
 @media (min-width: 720px) {
   .lily-nav > a { font-size: 2.5rem; }
   .lily-nav > a[data-side] {
-    position: fixed; font-size: 1.3rem; white-space: nowrap;
+    position: fixed; font-size: clamp(1rem, 4vh, 1.3rem); white-space: nowrap;
     transform-origin: 0 0; transition: none;
     transform: translate(var(--sx, 0px), var(--sy, 0px)) scale(calc(1 + 0.08 * var(--bloom, 0)));
   }
