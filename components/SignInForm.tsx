@@ -24,21 +24,21 @@ function SignInForm() {
         signUp: false,
     });
     const [error, setError] = useState("");
+    const [busy, setBusy] = useState(false);
     const router = useRouter();
 
     async function handleSignIn(e: React.SubmitEvent<HTMLFormElement>) {
         e.preventDefault();
         setError("");
-        const callbacks = {
-            onSuccess: () => router.refresh(), // re-render /profile, which now shows the welcome
-            onError: (ctx: { error: { message: string } }) => setError(ctx.error.message),
-        };
-        if (user.signUp) {
-            await authClient.signUp.email({ ...user }, callbacks);
-        } else {
+        setBusy(true); // until the signed-in page replaces this one
+        const { error } = await (user.signUp
+            ? authClient.signUp.email({ ...user })
             // rememberMe keeps the login after the browser closes
-            await authClient.signIn.email({ email: user.email, password: user.password, rememberMe: true }, callbacks);
-        }
+            : authClient.signIn.email({ email: user.email, password: user.password, rememberMe: true })
+        ).catch(() => ({ error: { message: "Couldn't reach the server. Try again." } }));
+        if (!error) return router.refresh(); // re-render /profile, which now shows the welcome
+        setError(error.message || "Something went wrong. Try again.");
+        setBusy(false);
     }
 
     return (
@@ -72,9 +72,10 @@ function SignInForm() {
                 {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
                 <button
                     type="submit"
-                    className="rounded-full px-5 py-2 bg-black dark:bg-white text-white dark:text-black hover:opacity-80"
+                    disabled={busy}
+                    className="rounded-full px-5 py-2 bg-black dark:bg-white text-white dark:text-black hover:opacity-80 disabled:opacity-50"
                 >
-                    {user.signUp ? "Create account" : "Sign in"}
+                    {busy ? (user.signUp ? "Creating account..." : "Signing in...") : user.signUp ? "Create account" : "Sign in"}
                 </button>
                 <button
                     type="button"

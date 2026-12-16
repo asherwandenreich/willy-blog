@@ -2,6 +2,7 @@
 
 import { startTransition, useOptimistic, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { STATUSES, STATUS_LABEL, daysUntil, isSchool, dueText, shortDate, toICS, type College, type Status, type Task } from "@/lib/college";
 import {
     deleteCollege, deleteTask, saveCollege, saveTask, setCollegeStatus, setTaskDone,
@@ -193,7 +194,8 @@ function SchoolCard({ college: c, today, run }: { college: College; today: strin
     );
 }
 
-export default function CollegeHub({ colleges, today, school }: { colleges: College[]; today: string; school?: string }) {
+export default function CollegeHub({ colleges, today }: { colleges: College[]; today: string }) {
+    const school = useSearchParams().get("school");
     const [list, apply] = useOptimistic(colleges, (state: College[], update: Update) => update(state));
     const [error, setError] = useState("");
     const [showAll, setShowAll] = useState(false);
@@ -233,12 +235,14 @@ export default function CollegeHub({ colleges, today, school }: { colleges: Coll
     );
 
     // One tab per college; groups like
-    // "Every application" stay on Overview. Tabs are links, so the open one is kept in the address.
+    // "Every application" stay on Overview. Tabs are links, so the open one is kept in the address (?school=), but every
+    // school is already here, so opening one only changes the address instead of asking the server for the page again.
     const schools = list.filter((c) => isSchool(c) && !isTemp(c.id));
     const open = schools.find((c) => c.id === school);
     const href = (id: string) => (id ? `/profile?tab=college&school=${id}` : "/profile?tab=college");
+    const go = (id: string) => (e: { preventDefault: () => void }) => { e.preventDefault(); history.pushState(null, "", href(id)); };
     const tab = (id: string, label: React.ReactNode, active: boolean) => (
-        <Link key={id || "overview"} href={href(id)} scroll={false} role="tab" aria-selected={active}
+        <Link key={id || "overview"} href={href(id)} onNavigate={go(id)} role="tab" aria-selected={active}
             className={`shrink-0 border-b-2 px-3 py-2 text-sm transition-colors ${active
                 ? "border-black dark:border-white font-bold"
                 : "border-transparent text-zinc-500 hover:border-zinc-300 hover:text-zinc-900 dark:hover:border-zinc-700 dark:hover:text-zinc-100"}`}>
@@ -285,7 +289,7 @@ export default function CollegeHub({ colleges, today, school }: { colleges: Coll
                     <span className="flex-1 min-w-0">
                         <label htmlFor={`u-${t.id}`}>{t.text}</label>{" "}
                         {isSchool(c) && !isTemp(c.id)
-                            ? <Link href={href(c.id)} scroll={false} className={quiet}>· {c.name}</Link>
+                            ? <Link href={href(c.id)} onNavigate={go(c.id)} className={quiet}>· {c.name}</Link>
                             : <span className="text-sm text-zinc-500">· {c.name}</span>}
                     </span>
                     {due && <DueChip date={due} today={today} />}

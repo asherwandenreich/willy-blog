@@ -14,6 +14,13 @@ export const Lines = ({ n = 3 }: { n?: number }) => (
   </div>
 );
 
+// A stack of bordered boxes with text in them
+export const CardBones = ({ n = 3 }: { n?: number }) => (
+  <div className="flex flex-col gap-4">
+    {Array.from({ length: n }, (_, i) => <div key={i} className="rounded-2xl border border-zinc-200 dark:border-zinc-800 p-5"><Lines /></div>)}
+  </div>
+);
+
 // The single-column pages: a title and some text
 export default function PageSkeleton() {
   return (

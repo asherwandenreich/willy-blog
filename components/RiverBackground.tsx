@@ -1526,28 +1526,33 @@ function start(canvas: HTMLCanvasElement, host: HTMLElement, hero: HTMLElement, 
 // The first screen and the way off it, separate from the scene so it works without WebGL. My Blogs fades and
 // lifts away as you scroll (--hero-p, 0..1, on the page; app/blogs/timeline.css), and data-in-flow marks the page
 // once it's down at the posts (admins' Post button shows then). Scrolling is always the visitor's own: the camera
-// follows it. Between the two views the camera is mid-climb, which looks wrong to stop on, so a scroll that comes to
-// rest there is carried on the way it was going. Any new input (wheel, touch, key, scrollbar) takes over at once.
+// follows it. Between the two views the camera is mid-climb, which looks wrong to stop on, so a scroll down that comes to
+// rest there is carried on to the posts. Scrolling up from them is gentler: a little way stays where it's left, since
+// that's usually someone going back a line, and only a scroll most of the way there drifts on up to the first screen.
+// Any new input (wheel, touch, key, scrollbar) takes over at once.
 function heroScroll(hero: HTMLElement) {
-    const easeOut = (k: number) => 1 - (1 - k) ** 3; // sets off at speed, so it reads as the same scroll carrying on
+    const easeOut = (k: number) => 1 - (1 - k) ** 3; // down: sets off at speed, so it reads as the same scroll carrying on
+    const easeInOut = (k: number) => k * k * (3 - 2 * k); // up: leaves from a standstill, so it never lurches
     let queued = false, glide = 0, touching = false, lastY = scrollY, dir = 1, rest = 0;
     const off = new AbortController(), quiet = { passive: true, signal: off.signal };
     function glideTo(to: number) {
         cancelAnimationFrame(glide);
         if (matchMedia("(prefers-reduced-motion: reduce)").matches) return scrollTo({ top: to, behavior: "instant" });
-        const from = scrollY, ms = 300 + Math.min(1, Math.abs(to - from) / innerHeight) * 500, t0 = performance.now();
+        const from = scrollY, up = to < from, far = Math.min(1, Math.abs(to - from) / innerHeight), ms = up ? 500 + far * 900 : 300 + far * 500, t0 = performance.now();
         const step = (now: number) => {
             const k = Math.min(1, Math.max(0, (now - t0) / ms));
-            scrollTo({ top: from + (to - from) * easeOut(k), behavior: "instant" });
+            scrollTo({ top: from + (to - from) * (up ? easeInOut : easeOut)(k), behavior: "instant" });
             glide = k < 1 ? requestAnimationFrame(step) : 0;
         };
         glide = requestAnimationFrame(step);
     }
     function settle() {
         const h = hero.offsetHeight;
-        if (!glide && !touching && scrollY > 2 && scrollY < h - 2) glideTo(dir > 0 ? h : 0);
+        if (glide || touching || scrollY <= 2 || scrollY >= h - 2) return;
+        if (dir > 0) glideTo(h);
+        else if (scrollY < h * 0.6) glideTo(0);
     }
-    const later = () => { clearTimeout(rest); rest = window.setTimeout(settle, 160); };
+    const later = () => { clearTimeout(rest); rest = window.setTimeout(settle, dir > 0 ? 160 : 320); }; // up: longer than the gap between a mouse wheel's clicks
     const takeOver = () => { // let go of the page the moment there's new input
         cancelAnimationFrame(glide);
         glide = 0;

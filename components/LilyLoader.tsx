@@ -18,7 +18,7 @@ export default function LilyLoader({ done = false }: { done?: boolean }) {
             className={`pointer-events-none fixed inset-0 z-10 flex flex-col items-center justify-center gap-6 bg-white dark:bg-black
                 transition-opacity duration-500 ${done ? "opacity-0" : "opacity-100"}`}
         >
-            <svg viewBox="-50 -50 100 100" className="h-28 w-28 motion-safe:animate-spin [animation-duration:6s]" aria-hidden>
+            <svg viewBox="-50 -50 100 100" className="h-28 w-28 motion-safe:animate-[spin_12s_linear_infinite]" aria-hidden>
                 {Array.from({ length: 6 }, (_, i) => {
                     const a = (i / 6) * Math.PI * 2;
                     // rounded so the server and browser write identical numbers
