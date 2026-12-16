@@ -1,14 +1,14 @@
 import UiMenu from "./UiMenu";
 import NavLink from "./NavLink";
-import { getSession, ADMIN_EMAILS } from "@/lib/auth";
+import { getSession } from "@/lib/auth";
 
 async function Nav() {
-  // Wardrobe only shows for admins (its page and actions check again, so hiding it is just tidiness).
+  // Everything personal (Wardrobe, Calories, SAT...) is in the profile's sidebar, app/profile/page.tsx.
   // Posting a blog is a button beside My Blogs on /blogs.
   const session = await getSession();
-  const admin = !!session && ADMIN_EMAILS.includes(session.user.email);
+  // before: the bar carries on above the screen, so pulling the page down past its top shows more bar, not what's behind it
   return (
-    <header data-signed-in={session ? "" : undefined} className="sticky top-0 z-20 bg-white dark:bg-black border-b border-zinc-200 dark:border-zinc-800">
+    <header data-signed-in={session ? "" : undefined} className="sticky top-0 z-20 before:absolute before:inset-x-0 before:bottom-full before:h-screen before:bg-inherit bg-white dark:bg-black border-b border-zinc-200 dark:border-zinc-800">
       <UiMenu />
       {/* the home page puts its title here (components/HomeTitle.tsx) */}
       <div id="nav-title" className="absolute left-14 top-1/2 -translate-y-1/2" />
@@ -16,13 +16,8 @@ async function Nav() {
         <NavLink href="/">Home</NavLink>
         <NavLink href="/blogs">Blogs</NavLink>
         <NavLink href="/projects">Projects</NavLink>
-        <NavLink href="/rustbreeder">Rustbreeder</NavLink>
-        {/* private log: only an admin sees the link (the page checks again) */}
-        {admin && <NavLink href="/calories">Calories</NavLink>}
-        {admin && <NavLink href="/wardrobe">Wardrobe</NavLink>}
-        {admin && <NavLink href="/followback">Instagram</NavLink>}
         <NavLink href="/calendar">Calendar</NavLink>
-        <NavLink href="/profile">Profile</NavLink>
+        <NavLink href="/profile" also={["/calories", "/followback", "/plan"]}>Profile</NavLink>
       </nav>
     </header>
   );

@@ -1525,42 +1525,93 @@ function start(canvas: HTMLCanvasElement, host: HTMLElement, hero: HTMLElement, 
 
 // The first screen and the way off it, separate from the scene so it works without WebGL. My Blogs fades and
 // lifts away as you scroll (--hero-p, 0..1, on the page; app/blogs/timeline.css), and data-in-flow marks the page
-// once it's down at the posts (admins' Post button shows then). Scrolling is always the visitor's own: the camera
-// follows it. Between the two views the camera is mid-climb, which looks wrong to stop on, so a scroll down that comes to
-// rest there is carried on to the posts. Scrolling up from them is gentler: a little way stays where it's left, since
-// that's usually someone going back a line, and only a scroll most of the way there drifts on up to the first screen.
-// Any new input (wheel, touch, key, scrollbar) takes over at once.
+// once it's down at the posts (admins' Post button shows then).
+//
+// Between the two views the page is a camera move, not a scroll, so it's driven from here at a capped speed and a hard
+// swipe looks the same as a gentle one. Down goes all the way to the posts. Up follows the swipe at half strength:
+// a little way stays where it's left, further drifts on up. Scrolling the other way mid-move turns it around, and
+// what's left of a swipe's momentum is dropped on arrival so it doesn't run on into the posts.
 function heroScroll(hero: HTMLElement) {
-    const easeOut = (k: number) => 1 - (1 - k) ** 3; // down: sets off at speed, so it reads as the same scroll carrying on
-    const easeInOut = (k: number) => k * k * (3 - 2 * k); // up: leaves from a standstill, so it never lurches
-    let queued = false, glide = 0, touching = false, lastY = scrollY, dir = 1, rest = 0;
-    const off = new AbortController(), quiet = { passive: true, signal: off.signal };
-    function glideTo(to: number) {
-        cancelAnimationFrame(glide);
-        if (matchMedia("(prefers-reduced-motion: reduce)").matches) return scrollTo({ top: to, behavior: "instant" });
-        const from = scrollY, up = to < from, far = Math.min(1, Math.abs(to - from) / innerHeight), ms = up ? 500 + far * 900 : 300 + far * 500, t0 = performance.now();
-        const step = (now: number) => {
-            const k = Math.min(1, Math.max(0, (now - t0) / ms));
-            scrollTo({ top: from + (to - from) * (up ? easeInOut : easeOut)(k), behavior: "instant" });
-            glide = k < 1 ? requestAnimationFrame(step) : 0;
-        };
-        glide = requestAnimationFrame(step);
+    const CROSS = 1.1; // seconds to cross the first screen at full speed, plus easing in and out; higher is slower
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
+    let queued = false, touching = false, touchY = 0, lastY = scrollY, dir = 1, rest = 0;
+    let frame = 0, goal = 0, aim = 0, at = 0, speed = 0; // the move: aim heads for goal at a steady pace, and the page (at) trails it on a spring
+    let lastWheel = 0, lastPush = 0, spentUntil = 0;
+    const off = new AbortController(), quiet = { passive: true, signal: off.signal }, taking = { passive: false, signal: off.signal };
+
+    function stop() {
+        cancelAnimationFrame(frame);
+        frame = 0;
     }
-    function settle() {
+    function glideTo(to: number) {
+        goal = to;
+        dir = Math.sign(to - scrollY) || dir;
+        if (still.matches) return scrollTo({ top: to, behavior: "instant" });
+        if (frame) return; // already moving: it turns towards the new goal, keeping its speed
+        at = aim = scrollY;
+        speed = 0;
+        let then = performance.now();
+        const step = (now: number) => {
+            const dt = Math.min(0.05, Math.max(0, (now - then) / 1000)), most = (hero.offsetHeight / CROSS) * dt, SPRING = 7;
+            then = now;
+            aim += Math.max(-most, Math.min(most, goal - aim));
+            const gap = at - aim, pull = (speed + SPRING * gap) * dt, fade = Math.exp(-SPRING * dt); // critically damped: no overshoot
+            at = aim + (gap + pull) * fade;
+            speed = (speed - SPRING * pull) * fade;
+            const there = Math.abs(goal - at) < 1;
+            frame = there ? 0 : requestAnimationFrame(step);
+            scrollTo({ top: there ? goal : at, behavior: "instant" });
+        };
+        frame = requestAnimationFrame(step);
+    }
+    function settle() { // came to rest between the two views
         const h = hero.offsetHeight;
-        if (glide || touching || scrollY <= 2 || scrollY >= h - 2) return;
+        if (frame || touching || scrollY <= 2 || scrollY >= h - 2) return;
         if (dir > 0) glideTo(h);
-        else if (scrollY < h * 0.6) glideTo(0);
+        else if (scrollY < h * 0.75) glideTo(0);
     }
     const later = () => { clearTimeout(rest); rest = window.setTimeout(settle, dir > 0 ? 160 : 320); }; // up: longer than the gap between a mouse wheel's clicks
-    const takeOver = () => { // let go of the page the moment there's new input
-        cancelAnimationFrame(glide);
-        glide = 0;
-        later();
+    const takeOver = () => { stop(); later(); };
+
+    const onWheel = (e: WheelEvent) => {
+        if (e.ctrlKey || !e.deltaY || still.matches) return; // ctrl: pinch-zooming
+        if (!e.cancelable) return takeOver(); // a swipe that began down in the posts: the browser has it until it ends
+        const h = hero.offsetHeight, push = e.deltaMode ? e.deltaY * 32 : e.deltaY, down = push > 0, now = performance.now();
+        // momentum only ever fades, so a pause or a push that grows is a new swipe
+        const fresh = now - lastWheel > 150 || Math.abs(push) > lastPush * 1.5 + 8;
+        lastWheel = now;
+        lastPush = Math.abs(push);
+        if (fresh && !frame) spentUntil = 0;
+        if (frame || (down ? scrollY < h - 2 : scrollY > 0 && scrollY <= h + 2)) {
+            e.preventDefault();
+            if (down) {
+                glideTo(h);
+                spentUntil = Infinity; // until it arrives (onScroll)
+            } else glideTo(Math.max(0, (frame && goal < h ? goal : scrollY) + push / 2));
+        } else if (down && now < spentUntil) e.preventDefault();
+    };
+    const onKey = (e: KeyboardEvent) => {
+        const onControl = (e.target as HTMLElement).closest?.("input, textarea, select, button, [contenteditable]");
+        if ([" ", "PageDown", "ArrowDown"].includes(e.key) && !e.shiftKey && !onControl && scrollY < hero.offsetHeight - 2) {
+            e.preventDefault();
+            glideTo(hero.offsetHeight);
+        } else takeOver();
+    };
+    const onTouch = (e: TouchEvent) => {
+        touching = e.touches.length > 0;
+        touchY = e.touches[0]?.clientY ?? 0;
+        if (e.type === "touchstart") takeOver(); else later();
+    };
+    const onTouchMove = (e: TouchEvent) => { // swiping down the page from the first screen
+        const swiped = touchY - e.touches[0].clientY;
+        if (e.touches.length > 1 || !e.cancelable || swiped <= 0 || scrollY >= hero.offsetHeight - 2) return;
+        e.preventDefault(); // from the first pixel, or the browser starts its own scroll
+        if (swiped > 8) glideTo(hero.offsetHeight);
     };
     const onScroll = () => {
-        dir = Math.sign(scrollY - lastY) || dir;
+        if (!frame) dir = Math.sign(scrollY - lastY) || dir;
         lastY = scrollY;
+        if (!frame && spentUntil === Infinity) spentUntil = performance.now() + 1500; // a wheel that never pauses gets through after this
         later();
         if (queued) return;
         queued = true;
@@ -1574,15 +1625,17 @@ function heroScroll(hero: HTMLElement) {
             page.style.setProperty("--nav-h", `${document.querySelector("header")?.offsetHeight ?? 40}px`);
         });
     };
-    const onTouch = (e: TouchEvent) => { touching = e.touches.length > 0; takeOver(); };
     for (const type of ["scroll", "resize"]) addEventListener(type, onScroll, quiet);
-    for (const type of ["wheel", "keydown", "pointerdown"]) addEventListener(type, takeOver, quiet);
     for (const type of ["touchstart", "touchend", "touchcancel"] as const) addEventListener(type, onTouch, quiet);
+    addEventListener("pointerdown", takeOver, quiet);
+    addEventListener("keydown", onKey, { signal: off.signal });
+    addEventListener("wheel", onWheel, taking);
+    hero.addEventListener("touchmove", onTouchMove, taking); // only the first screen, so the posts scroll as smoothly as anywhere
     hero.querySelector('a[href="#river-flow"]')?.addEventListener("click", (e) => { e.preventDefault(); glideTo(hero.offsetHeight); }, { signal: off.signal });
     onScroll();
     return () => {
         off.abort();
-        cancelAnimationFrame(glide);
+        stop();
         clearTimeout(rest);
     };
 }

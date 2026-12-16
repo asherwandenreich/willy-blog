@@ -76,9 +76,14 @@ export default async function Profile({ searchParams }: PageProps<"/profile">) {
 
   const admin = ADMIN_EMAILS.includes(session.user.email);
   // the sidebar's choices; ?tab= picks which one fills the main area. One with an href is a link to its own page instead.
-  const tabs: ProfileTab[] = admin
-    ? [{ tab: "", label: "Home" }, { tab: "requests", label: "Blog requests" }, { tab: "college", label: "College" }, { tab: "sat", label: "SAT", href: "/sat" }, { tab: "shopping", label: "Shopping" }, { tab: "backend", label: "Backend" }]
-    : [{ tab: "", label: "Home" }, { tab: "contribute", label: "Contribute a blog" }, { tab: "message", label: "Send a message" }];
+  // (Hiding the private ones from visitors is just tidiness: each page checks again.)
+  const rustbreeder = { tab: "rustbreeder", label: "Rustbreeder", href: "/rustbreeder" };
+  const tabs: ProfileTab[] = admin ? [
+    { tab: "", label: "Home" }, { tab: "requests", label: "Blog requests" }, { tab: "college", label: "College" },
+    { tab: "sat", label: "SAT", href: "/sat" }, { tab: "shopping", label: "Shopping" },
+    { tab: "calories", label: "Calories", href: "/calories" }, { tab: "wardrobe", label: "Wardrobe", href: "/wardrobe" },
+    { tab: "instagram", label: "Instagram", href: "/followback" }, rustbreeder, { tab: "backend", label: "Backend" },
+  ] : [{ tab: "", label: "Home" }, { tab: "contribute", label: "Contribute a blog" }, { tab: "message", label: "Send a message" }, rustbreeder];
   const asked = (await searchParams).tab;
   const current = tabs.find((t) => t.tab === asked && !t.href)?.tab ?? "";
 
