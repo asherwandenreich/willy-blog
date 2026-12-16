@@ -52,8 +52,9 @@ export default function ProfileShell({ tabs, current, children }: { tabs: Profil
               : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900 dark:hover:bg-zinc-950 dark:hover:text-zinc-100"}`,
             children: <><ProfileIcon tab={tab} />{label}</>,
           };
-          // plain <a> for an href: /sat is a route handler serving a standalone page, not a React page
-          if (href) return <a key={tab} {...look} onClick={(e) => { if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) setLeaving(tab); }} />;
+          // plain <a>: /sat is a route handler serving a standalone page, not a React page
+          if (href === "/sat") return <a key={tab} {...look} onClick={(e) => { if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) setLeaving(tab); }} />;
+          if (href) return <Link key={tab} {...look} />; // a page of its own, with its own loading.tsx
           if (tab === "backend") return <BackendLink key={tab} {...look} />; // has its own loading screen
           return (
             <Link key={tab} {...look} onNavigate={(e) => {

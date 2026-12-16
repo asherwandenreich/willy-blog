@@ -12,6 +12,14 @@ const ICONS: Record<string, React.ReactNode> = {
     sat: <><circle cx="4" cy="4.5" r="1.7" /><circle cx="4" cy="11.5" r="1.7" fill="currentColor" /><path d="M8.5 4.5h5M8.5 11.5h5" /></>,
     // Shopping: a cart
     shopping: <><path d="M1.5 2.5h2l1.6 7.5h7l1.4-5.5H4.3" /><circle cx="6" cy="12.8" r="0.9" /><circle cx="11.5" cy="12.8" r="0.9" /></>,
+    // Calories: an apple
+    calories: <path d="M8 5.2C6.6 4 3 4.2 3 7.8c0 2.8 2 5.7 3.6 5.7.6 0 .9-.3 1.4-.3s.8.3 1.4.3C11 13.5 13 10.6 13 7.8 13 4.2 9.4 4 8 5.2zM8 5.2C8 3.7 8.8 2.5 10.2 2.2" />,
+    // Wardrobe: a clothes hanger
+    wardrobe: <path d="M6.3 4.5a1.7 1.7 0 1 1 2.5 1.5c-.5.3-.8.6-.8 1.1L1.8 11.2c-.5.4-.3 1.3.4 1.3h11.6c.7 0 .9-.9.4-1.3L8 7.1" />,
+    // Instagram: a camera
+    instagram: <><rect x="2.5" y="2.5" width="11" height="11" rx="3" /><circle cx="8" cy="8" r="2.6" /><path d="M11.2 4.8h.01" /></>,
+    // Rustbreeder: a sprout
+    rustbreeder: <path d="M8 13.5V7.5M8 9.5C8 6.5 6 5 2.5 5 2.5 8 4.5 9.5 8 9.5zM8 7.5c0-3 2-4.5 5.5-4.5 0 3-2 4.5-5.5 4.5z" />,
     // Backend: a server rack
     backend: <><rect x="2.5" y="2.5" width="11" height="4.5" rx="1" /><rect x="2.5" y="9" width="11" height="4.5" rx="1" /><path d="M5 4.75h.01M5 11.25h.01" /></>,
     // Contribute a blog: a pencil
