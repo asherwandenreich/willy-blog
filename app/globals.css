@@ -199,7 +199,7 @@ html[data-backend] .profile-aside { transform: translateX(-100%); opacity: 0; }
 .backend-page {
   --bk-bg: #1f1e1d; --bk-panel: #262624; --bk-raised: #30302e; --bk-line: #3a3936;
   --bk-text: #f0eee6; --bk-mute: #9a978e; --bk-accent: #c8c5bb; --bk-blue: #6a9bcc;
-  background: var(--bk-bg); color: var(--bk-text); color-scheme: dark; font-family: var(--font-geist-sans), system-ui, sans-serif;
+  background: var(--bk-bg); color: var(--bk-text); color-scheme: dark;
   animation: backend-in .4s .3s ease-out both;
 }
 .bk-term .bk-line { opacity: 0; animation: bk-rise .25s ease-out forwards; }

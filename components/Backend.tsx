@@ -44,7 +44,7 @@ const Note = ({ name, text }: { name: string; text: string }) => (
 function Panel({ title, sub, className = "", d = 0, children }: { title: string; sub?: string; className?: string; d?: number; children: React.ReactNode }) {
   return (
     <section className={`bk-rise flex min-h-0 flex-col rounded-xl border border-(--bk-line) bg-(--bk-panel) p-4 ${className}`} style={{ animationDelay: `${d}s` }}>
-      <h2 className="mb-3 flex items-baseline gap-2 text-sm font-medium">{title}{sub && <span className="font-mono text-xs text-(--bk-mute)">{sub}</span>}</h2>
+      <h2 className="mb-3 flex items-baseline gap-2 text-sm font-medium">{title}{sub && <span className="text-xs text-(--bk-mute)">{sub}</span>}</h2>
       {children}
     </section>
   );
@@ -162,7 +162,7 @@ export default function Backend() {
     <BackendShell>
       <div className="flex min-h-full flex-col gap-3 p-4 lg:h-full lg:p-6">
         <div className="flex items-center justify-between">
-          <h1 className="font-mono text-sm"><span className="text-(--bk-accent)">willy.work</span><span className="text-(--bk-mute)"> / </span>backend</h1>
+          <h1 className="text-lg"><span className="text-(--bk-accent)">willy.work</span><span className="text-(--bk-mute)"> / </span>backend</h1>
           <Link href="/profile" className="rounded-lg border border-(--bk-line) px-3 py-1.5 text-sm text-(--bk-mute) hover:bg-(--bk-raised) hover:text-(--bk-text)">← Back</Link>
         </div>
         <Suspense fallback={<Terminal />}><Dashboard /></Suspense>

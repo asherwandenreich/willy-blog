@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 // Manjusaka, Willy's own flared serif. It only has one weight, so it claims them all: otherwise browsers fake a
-// bold by smearing it. Mini apps with their own look (Backend, Wardrobe, Rustbreeder, SAT) set their own fonts.
+// bold by smearing it. Mini apps with their own look (Wardrobe, Rustbreeder, SAT) set their own fonts.
 const manjusaka = localFont({
   src: "./fonts/Manjusaka.woff2",
   weight: "100 900",
