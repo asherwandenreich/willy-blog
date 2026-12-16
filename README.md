@@ -17,7 +17,7 @@ You need [Node.js](https://nodejs.org) 20.9 or newer and a MongoDB database (a f
 1. **Install the packages**
 
    ```bash
-   git clone https://github.com/winterrmelonn/willy-blog.git
+   git clone https://github.com/asherwandenreich/willy-blog.git
    cd willy-blog
    npm install
    ```

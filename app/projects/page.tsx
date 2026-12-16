@@ -12,14 +12,14 @@ const PROJECTS: ProjectType[] = [
     name: "willy.work",
     when: "2026 · Hack Club Stardance",
     about: "This site. A Next.js blog with a 3D spider lily field, a Lily UI, a calendar synced from Todoist, and an About page with a river you can watch the koi in.",
-    links: [{ label: "Code", href: "https://github.com/winterrmelonn/willy-blog" }],
+    links: [{ label: "Code", href: "https://github.com/asherwandenreich/willy-blog" }],
   },
   {
     key: "comp",
     name: "comp",
     when: "2026 · Congressional App Challenge",
     about: "Connects students with their school's clubs and volunteer events, and logs community service hours in one place, with a photo and a supervisor's approval for each event. Built with Aaron Pham, Branson Dang and Anthony Lai.",
-    links: [{ label: "Code", href: "https://github.com/winterrmelonn/congressional" }],
+    links: [{ label: "Code", href: "https://github.com/asherwandenreich/comp" }],
   },
   {
     key: "aquaplot",
@@ -33,7 +33,7 @@ const PROJECTS: ProjectType[] = [
     name: "rustbreeder.py",
     when: "2026 · Hack Club Stardance",
     about: "A plant-breeding calculator for the game Rust: scores and ranks crossbred seeds and predicts offspring genetics.",
-    links: [{ label: "Code", href: "https://github.com/winterrmelonn/rustbreeder.py" }],
+    links: [{ label: "Code", href: "https://github.com/asherwandenreich/rustbreeder.py" }],
   },
 ];
 
