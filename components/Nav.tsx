@@ -8,7 +8,7 @@ async function Nav() {
   const session = await getSession();
   const admin = !!session && ADMIN_EMAILS.includes(session.user.email);
   return (
-    <header className="sticky top-0 z-20 bg-white dark:bg-black border-b border-zinc-200 dark:border-zinc-800">
+    <header data-signed-in={session ? "" : undefined} className="sticky top-0 z-20 bg-white dark:bg-black border-b border-zinc-200 dark:border-zinc-800">
       <UiMenu />
       {/* the home page puts its title here (components/HomeTitle.tsx) */}
       <div id="nav-title" className="absolute left-14 top-1/2 -translate-y-1/2" />
