@@ -42,8 +42,10 @@ export default async function Page() {
     dbConnect().then(() => Post.find().sort({ date: -1 })) as Promise<PostType[]>,
   ]);
   const admin = !!session && ADMIN_EMAILS.includes(session.user.email);
+  // fetched alongside the session for speed, so admin-only posts are dropped here, on the server, never sent to visitors
+  const shown = posts.filter((p) => admin || !p.adminOnly);
   const rows: PostType[][] = [];
-  for (let i = 0; i < posts.length; i += 2) rows.push(posts.slice(i, i + 2));
+  for (let i = 0; i < shown.length; i += 2) rows.push(shown.slice(i, i + 2));
 
   return (
     <main className="relative flex-1">
@@ -69,7 +71,7 @@ export default async function Page() {
             {b && <PostCard post={b} admin={admin} side="b" />}
           </section>
         ))}
-        {!posts.length && <Link href="/post" className={`justify-self-center px-4 py-2 ${frost}`}>No blogs yet, create one here!</Link>}
+        {!shown.length && <Link href="/post" className={`justify-self-center px-4 py-2 ${frost}`}>No blogs yet, create one here!</Link>}
       </div>
       <RiverBackground />
     </main>

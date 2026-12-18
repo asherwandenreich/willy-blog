@@ -136,6 +136,13 @@ function PostForm({
                     Select words and press Redact to hide them from visitors: they show as ||words|| here, a black bar for everyone but admins.
                 </p>
             )}
+            {!request && (
+                <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={!!newPost.adminOnly}
+                        onChange={(e) => setNewPost({ ...newPost, adminOnly: e.target.checked })} />
+                    Admins only (hidden from visitors on the blogs page and at its link)
+                </label>
+            )}
             {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
             <div className="flex flex-wrap items-center gap-2">
                 <button

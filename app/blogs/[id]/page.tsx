@@ -1,7 +1,7 @@
 import type { PostType } from "@/app/post/actions";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import Post, { byline } from "@/lib/PostModel";
+import Post, { byline, visible } from "@/lib/PostModel";
 import dbConnect from "@/lib/mongoose";
 import { getSession, ADMIN_EMAILS } from "@/lib/auth";
 import Cover from "@/components/Cover";
@@ -12,7 +12,7 @@ async function Page({ params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
   const admin = !!session && ADMIN_EMAILS.includes(session.user.email);
   await dbConnect();
-  const post = (await Post.findOne({ id: id })) as PostType;
+  const post = (await Post.findOne({ id, ...visible(admin) })) as PostType;
   if (!post) redirect("/");
 
   return (
