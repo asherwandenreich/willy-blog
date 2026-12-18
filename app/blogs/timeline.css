@@ -20,17 +20,19 @@
 .river-hero > div { opacity: calc(1 - var(--hero-p, 0) * 1.6); transform: translate3d(0, calc(var(--hero-p, 0) * -90px), 0); }
 
 .river-flow { --ch: clamp(260px, 30vw, 460px); --ch-n: clamp(76px, 22vw, 210px);
-              display: grid; align-content: start; row-gap: 56px; max-width: 1360px; margin: 0 auto; padding: 14vh 28px 80px;
+              display: grid; align-content: start; row-gap: 28px; max-width: 1360px; margin: 0 auto; padding: 14vh 28px 80px;
               min-height: 100svh; scroll-margin-top: 40px; } /* tall enough to finish the camera's climb, however few posts */
 .river-row { display: grid; align-items: start;
              grid-template-columns: minmax(0, calc(50% - var(--ch) / 2 + var(--shift, 0px))) var(--ch) minmax(0, 1fr); }
 .river-row > .a { grid-column: 1; grid-row: 1; }
 .river-row > .ch { grid-column: 2; grid-row: 1; align-self: stretch; }
-.river-row > .b { grid-column: 3; grid-row: 1; margin-top: 140px; }
+.river-row > .b { grid-column: 3; grid-row: 1; margin-top: 72px; } /* lower than its partner: a zigzag, and room for the river to bend */
 
 /* Each post's line to the river: the timeline's marks. RiverBackground measures where the water's edge is level
    with each title (--reach, data-river); until then, the line runs to the channel's middle. */
 .river-row > .reveal { position: relative; --reach: calc(var(--ch) / 2); scroll-margin-top: calc(var(--nav-h, 40px) + 24px); } /* a post's Back link lands here */
+/* an open ⋯ menu spills over the next row, so its post comes to the front */
+.river-row > .reveal:has([aria-expanded="true"]) { z-index: 5; }
 /* They only line up with the river once the camera looks straight down, so they appear over the last of the climb. */
 .river-row > .reveal::before { content: ""; position: absolute; top: 30px; left: 100%; width: var(--reach); height: 2px;
   margin-top: -1px; background: rgb(255 255 255 / .92); box-shadow: 0 0 3px rgb(0 0 0 / .2); pointer-events: none;

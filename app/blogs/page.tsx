@@ -28,8 +28,9 @@ function PostCard({ post, admin, side }: { post: PostType; admin: boolean; side:
         {post.summary && (
           <p className="px-4 pb-4 pt-2 text-[15px] leading-snug"><RedactedText text={post.summary} admin={admin} /></p>
         )}
-        {admin && <PostMenu id={post.id} title={post.title} image={post.image} />}
       </article>
+      {/* outside the article: its overflow-hidden (for the cover's corners) would cut the menu off on a short card */}
+      {admin && <PostMenu id={post.id} title={post.title} image={post.image} />}
     </div>
   );
 }
