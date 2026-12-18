@@ -21,8 +21,15 @@ export default $config({
     const authUrl = new sst.Secret("BetterAuthUrl");
     const authSecret = new sst.Secret("BetterAuthSecret");
     const todoist = new sst.Secret("TodoistApiToken", "");
+    // The warmer (warm: 1 below) runs on a 5-minute schedule, never from the web. SST gives it a 900 s timeout; a
+    // stuck run at that length every 5 minutes would pass the free 400,000 GB-s a month, so it's cut to 30 s (about
+    // 8% at worst, normally ~1%). The kill switch's "willy-blog-production-Site" prefix covers it too.
+    $transform(sst.aws.Function, (args, _opts, name) => {
+      if (name.startsWith("SiteWarmer")) args.timeout = "30 seconds";
+    });
     const site = new sst.aws.Nextjs("Site", {
       openNextVersion: "4.1.15", // SST's default (3.x) predates Next 16; 4.1.x needs next >= 16.4.5
+      warm: 1, // keeps one server awake, so the first visitor after a quiet spell skips the ~2.5 s cold start
       // SST makes the free AWS certificate (us-east-1, allowed for projects) and the Cloudflare records
       // (DNS only, grey cloud). Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_DEFAULT_ACCOUNT_ID when deploying.
       domain: { name: "willy.work", redirects: ["www.willy.work"], dns: sst.cloudflare.dns() },

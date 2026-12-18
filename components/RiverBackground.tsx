@@ -1536,7 +1536,7 @@ function heroScroll(hero: HTMLElement) {
     const still = matchMedia("(prefers-reduced-motion: reduce)");
     let queued = false, touching = false, touchY = 0, lastY = scrollY, dir = 1, rest = 0;
     let frame = 0, goal = 0, aim = 0, at = 0, speed = 0; // the move: aim heads for goal at a steady pace, and the page (at) trails it on a spring
-    let lastWheel = 0, lastPush = 0, spentUntil = 0;
+    let lastWheel = 0, floor = 0, spentUntil = 0;
     const off = new AbortController(), quiet = { passive: true, signal: off.signal }, taking = { passive: false, signal: off.signal };
 
     function stop() {
@@ -1577,10 +1577,14 @@ function heroScroll(hero: HTMLElement) {
         if (e.ctrlKey || !e.deltaY || still.matches) return; // ctrl: pinch-zooming
         if (!e.cancelable) return takeOver(); // a swipe that began down in the posts: the browser has it until it ends
         const h = hero.offsetHeight, push = e.deltaMode ? e.deltaY * 32 : e.deltaY, down = push > 0, now = performance.now();
-        // momentum only ever fades, so a pause or a push that grows is a new swipe
-        const fresh = now - lastWheel > 150 || Math.abs(push) > lastPush * 1.5 + 8;
+        // momentum only ever fades, so a pause or a push well past the softest one since is a new swipe
+        const fresh = now - lastWheel > 150 || Math.abs(push) > floor * 2 + 4;
         lastWheel = now;
-        lastPush = Math.abs(push);
+        floor = fresh ? Math.abs(push) : Math.min(floor, Math.abs(push));
+        if (fresh && frame && down && goal >= h - 2 && Math.abs(goal - at) < 40) { // a new swipe in the glide's last stretch: land now and let it scroll on
+            stop();
+            scrollTo({ top: goal, behavior: "instant" });
+        }
         if (fresh && !frame) spentUntil = 0;
         if (frame || (down ? scrollY < h - 2 : scrollY > 0 && scrollY <= h + 2)) {
             e.preventDefault();
