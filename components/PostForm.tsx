@@ -93,7 +93,7 @@ function PostForm({
             />
             <div>
                 <textarea
-                    placeholder="Short description (optional): what you'd say to get someone to click it"
+                    placeholder="Short description (optional)"
                     aria-label="Short description"
                     maxLength={SUMMARY_MAX}
                     rows={2}
