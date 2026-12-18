@@ -1,4 +1,4 @@
-import { getSession, ADMIN_EMAILS } from "@/lib/auth";
+import { getSession, isAdmin } from "@/lib/auth";
 import { postBlog, updatePost, type PostType } from "./actions";
 import { redirect } from "next/navigation";
 import Post, { DEFAULT_AUTHOR } from "@/lib/PostModel";
@@ -8,7 +8,7 @@ import PostForm from "@/components/PostForm";
 // A new post, or, with ?edit=<post id>, changes to a published one (admins only)
 async function Page({ searchParams }: PageProps<"/post">) {
     const session = await getSession();
-    if (!session || !ADMIN_EMAILS.includes(session.user.email)) redirect("/");
+    if (!session || !isAdmin(session.user)) redirect("/");
 
     const { edit } = await searchParams;
     let initial: PostType | undefined;

@@ -6,7 +6,7 @@ import { authClient } from "@/lib/auth-client";
 import { deleteItem, loadWardrobe, saveItem, type Category, type Item } from "@/app/wardrobe/actions";
 
 // Rudimentary Intelligence, the wardrobe on /wardrobe. Boot screen, then the login (the site's own accounts;
-// only ADMIN_EMAILS get in), then the inventory. Styles are in app/wardrobe/wardrobe.css.
+// only admins get in), then the inventory. Styles are in app/wardrobe/wardrobe.css.
 
 type Screen = "boot" | "login" | "app";
 type Line = { t: string; text: string; state: "pend" | "ok" | "fail" };

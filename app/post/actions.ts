@@ -2,7 +2,7 @@
 
 import Post from "@/lib/PostModel";
 import dbConnect from "@/lib/mongoose";
-import { initAuth, ADMIN_EMAILS } from "@/lib/auth";
+import { initAuth, isAdmin } from "@/lib/auth";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { isImageId, deleteUnusedImage } from "@/lib/ImageModel";
@@ -26,7 +26,7 @@ const summaryOf = (post: PostType) => oneLine(post.summary, SUMMARY_MAX);
 export async function postBlog(post: PostType) {
     const auth = await initAuth();
     const session = await auth.api.getSession({ headers: await headers() });
-    if (!session || !ADMIN_EMAILS.includes(session?.user.email)) {
+    if (!isAdmin(session?.user)) {
         throw new Error("Unauthorized");
     }
     if (post.image !== undefined && !isImageId(post.image)) throw new Error("Bad image");
@@ -48,7 +48,7 @@ export async function postBlog(post: PostType) {
 export async function updatePost(post: PostType) {
     const auth = await initAuth();
     const session = await auth.api.getSession({ headers: await headers() });
-    if (!session || !ADMIN_EMAILS.includes(session.user.email)) throw new Error("Unauthorized");
+    if (!isAdmin(session?.user)) throw new Error("Unauthorized");
     if (post.image !== undefined && !isImageId(post.image)) throw new Error("Bad image");
     const title = String(post.title ?? "").trim();
     const content = Array.isArray(post.content) ? post.content.map(String) : [];
@@ -71,7 +71,7 @@ export async function updatePost(post: PostType) {
 export async function setPostImage(id: string, image: string | undefined) {
     const auth = await initAuth();
     const session = await auth.api.getSession({ headers: await headers() });
-    if (!session || !ADMIN_EMAILS.includes(session.user.email)) throw new Error("Unauthorized");
+    if (!isAdmin(session?.user)) throw new Error("Unauthorized");
     if (image !== undefined && !isImageId(image)) throw new Error("Bad image");
     await dbConnect();
     const old = await Post.findOneAndUpdate({ id: String(id) }, image ? { image } : { $unset: { image: 1 } });
@@ -83,7 +83,7 @@ export async function setPostImage(id: string, image: string | undefined) {
 export async function deletePost(id: string) {
     const auth = await initAuth();
     const session = await auth.api.getSession({ headers: await headers() });
-    if (!session || !ADMIN_EMAILS.includes(session.user.email)) {
+    if (!isAdmin(session?.user)) {
         throw new Error("Unauthorized");
     }
     await dbConnect();

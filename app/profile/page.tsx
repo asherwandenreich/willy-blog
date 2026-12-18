@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getSession, ADMIN_EMAILS } from "@/lib/auth";
+import { getSession, isAdmin, ADMIN_EMAILS, OWNER_EMAIL } from "@/lib/auth";
 import dbConnect from "@/lib/mongoose";
 import Inbox from "@/lib/InboxModel";
 import SignInForm from "@/components/SignInForm";
@@ -8,6 +8,7 @@ import PostForm from "@/components/PostForm";
 import MessageForm from "@/components/MessageForm";
 import NameForm from "@/components/NameForm";
 import ReviewButtons from "@/components/ReviewButtons";
+import AdminButton from "@/components/AdminButton";
 import CollegeHub from "@/components/CollegeHub";
 import CollegeModel from "@/lib/CollegeModel";
 import { COLLEGE_SEED } from "@/lib/collegeSeed";
@@ -47,6 +48,32 @@ async function BlogRequests() {
   </>);
 }
 
+// Admins: every account, oldest first. Only Willy (OWNER_EMAIL) gets the buttons to give or take admin. The
+// ADMIN_EMAILS have no button: they stay admin whatever, so nobody can lock Willy out.
+async function Users({ owner }: { owner: boolean }) {
+  const db = (await dbConnect()).connection.db!;
+  type Doc = { _id: unknown; name: string; email: string; createdAt: Date; admin?: boolean };
+  const users = await db.collection<Doc>("user").find({}, { projection: { name: 1, email: 1, createdAt: 1, admin: 1 } }).sort({ createdAt: 1 }).toArray();
+  return (<>
+    <h1 className={heading}>Users</h1>
+    <p className="-mt-3 mb-6 text-zinc-500">{users.length} accounts</p>
+    <ul className="flex flex-col divide-y divide-zinc-200 dark:divide-zinc-800">
+      {users.map((u) => {
+        const fixed = ADMIN_EMAILS.includes(u.email);
+        return (
+          <li key={String(u._id)} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">{u.name}{(fixed || u.admin) && <span className="ml-2 rounded-full bg-zinc-100 dark:bg-zinc-900 px-2 py-0.5 text-xs text-zinc-500">admin</span>}</p>
+              <p className="truncate text-sm text-zinc-500">{u.email} · joined {u.createdAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</p>
+            </div>
+            {fixed ? <span className="text-sm text-zinc-500">always admin</span> : owner && <AdminButton id={String(u._id)} admin={u.admin === true} />}
+          </li>
+        );
+      })}
+    </ul>
+  </>);
+}
+
 // Admins: the college application tracker. The first visit fills it from lib/collegeSeed.ts.
 async function loadColleges(): Promise<College[]> {
   await dbConnect();
@@ -75,7 +102,7 @@ export default async function Profile({ searchParams }: PageProps<"/profile">) {
   const session = await getSession();
   if (!session) return <main><SignInForm /></main>;
 
-  const admin = ADMIN_EMAILS.includes(session.user.email);
+  const admin = isAdmin(session.user);
   // the sidebar's choices; ?tab= picks which one fills the main area. One with an href is a link to its own page instead.
   // (Hiding the private ones from visitors is just tidiness: each page checks again.)
   const rustbreeder = { tab: "rustbreeder", label: "Rustbreeder", href: "/rustbreeder" };
@@ -83,7 +110,7 @@ export default async function Profile({ searchParams }: PageProps<"/profile">) {
     { tab: "", label: "Home" }, { tab: "requests", label: "Blog requests" }, { tab: "college", label: "College" },
     { tab: "sat", label: "SAT", href: "/sat" }, { tab: "shopping", label: "Shopping" },
     { tab: "calories", label: "Calories", href: "/calories" }, { tab: "wardrobe", label: "Wardrobe", href: "/wardrobe" },
-    { tab: "instagram", label: "Instagram", href: "/followback" }, rustbreeder, { tab: "backend", label: "Backend" },
+    { tab: "instagram", label: "Instagram", href: "/followback" }, rustbreeder, { tab: "users", label: "Users" }, { tab: "backend", label: "Backend" },
   ] : [{ tab: "", label: "Home" }, { tab: "contribute", label: "Contribute a blog" }, { tab: "message", label: "Send a message" }, rustbreeder];
   const asked = (await searchParams).tab;
   const current = tabs.find((t) => t.tab === asked && !t.href)?.tab ?? "";
@@ -118,6 +145,7 @@ export default async function Profile({ searchParams }: PageProps<"/profile">) {
       {current === "requests" && <BlogRequests />}
       {current === "college" && <CollegeHub colleges={colleges} today={today} />}
       {current === "shopping" && <ShoppingList items={shopping} />}
+      {current === "users" && <Users owner={session.user.email === OWNER_EMAIL} />}
       {current === "backend" && <Backend />}
     </ProfileShell>
   );

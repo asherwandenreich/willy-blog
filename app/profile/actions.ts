@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { initAuth, ADMIN_EMAILS } from "@/lib/auth";
+import { initAuth, isAdmin, ADMIN_EMAILS, OWNER_EMAIL } from "@/lib/auth";
 import dbConnect from "@/lib/mongoose";
 import Inbox from "@/lib/InboxModel";
 import Post from "@/lib/PostModel";
@@ -17,8 +17,8 @@ async function signedIn() {
 }
 
 async function admin() {
-    const user = await signedIn();
-    if (!ADMIN_EMAILS.includes(user.email)) throw new Error("Unauthorized");
+    const session = await (await initAuth()).api.getSession({ headers: await headers() });
+    if (!isAdmin(session?.user)) throw new Error("Unauthorized");
 }
 
 const text = (s: unknown) => (typeof s === "string" ? s.slice(0, MAX) : "");
@@ -54,5 +54,16 @@ export async function reviewBlog(requestId: string, approve: boolean) {
         await Post.create({ id: crypto.randomUUID(), date: new Date(), title: request.title, summary: request.summary || undefined, content: request.content, author: sender?.user.name || request.name });
         revalidatePath("/blogs");
     }
+    revalidatePath("/profile");
+}
+
+// Willy only: give an account admin or take it away (the Users tab). The ADMIN_EMAILS can't be changed here.
+export async function setAdmin(userId: string, value: boolean) {
+    const session = await (await initAuth()).api.getSession({ headers: await headers() });
+    if (session?.user.email !== OWNER_EMAIL) throw new Error("Unauthorized");
+    const ctx = await (await initAuth()).$context;
+    const user = await ctx.internalAdapter.findUserById(String(userId));
+    if (!user || ADMIN_EMAILS.includes(user.email)) throw new Error("That account can't be changed");
+    await ctx.internalAdapter.updateUser(user.id, { admin: value === true });
     revalidatePath("/profile");
 }

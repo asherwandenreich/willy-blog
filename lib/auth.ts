@@ -8,6 +8,13 @@ import dbConnect from "./mongoose";
 import { NAME_MAX } from "./names";
 
 export const ADMIN_EMAILS = ["willvtran@gmail.com", "asherwandenreich@gmail.com"];
+// The only account that can give or take admin on the Users tab
+export const OWNER_EMAIL = "willvtran@gmail.com";
+
+// Every admin check on the site goes through this. Admins are the ADMIN_EMAILS (always, and the Users tab can't demote
+// them, so nobody gets locked out) plus anyone given the admin flag on /profile?tab=users.
+export const isAdmin = (user?: { email: string; admin?: boolean | null }) =>
+    !!user && (ADMIN_EMAILS.includes(user.email) || user.admin === true);
 
 // Display names: trimmed, single-spaced, 1 to NAME_MAX characters. Checked here, where every sign-up and name change
 // lands, so it holds however the name is sent (anyone can call the auth API directly, not just the site's forms).
@@ -25,9 +32,10 @@ async function createAuth() {
         emailAndPassword: { enabled: true },
         // stay signed in on this browser for 30 days, renewed whenever you visit
         session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },
-        // Admin is decided by email and emails aren't verified, so nobody may sign up with an admin's email:
-        // otherwise whoever registers it first becomes an admin. To add an admin, have them sign up first,
-        // then put their email in ADMIN_EMAILS.
+        // The admin flag. input: false means sign-up and update-user refuse it, so only the server (the Users tab) sets it.
+        user: { additionalFields: { admin: { type: "boolean", defaultValue: false, input: false } } },
+        // ADMIN_EMAILS are admin by email and emails aren't verified, so nobody may sign up with one of them:
+        // otherwise whoever registers it first becomes an admin. Other admins are given the flag on the Users tab.
         databaseHooks: {
             user: {
                 create: {

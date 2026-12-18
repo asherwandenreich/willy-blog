@@ -1,7 +1,7 @@
 import type { PostType } from "../post/actions";
 import Post, { byline } from "@/lib/PostModel";
 import dbConnect from "@/lib/mongoose";
-import { getSession, ADMIN_EMAILS } from "@/lib/auth";
+import { getSession, isAdmin } from "@/lib/auth";
 import Link from "next/link";
 import PostMenu from "@/components/PostMenu";
 import Cover from "@/components/Cover";
@@ -41,7 +41,7 @@ export default async function Page() {
     getSession(),
     dbConnect().then(() => Post.find().sort({ date: -1 })) as Promise<PostType[]>,
   ]);
-  const admin = !!session && ADMIN_EMAILS.includes(session.user.email);
+  const admin = isAdmin(session?.user);
   // fetched alongside the session for speed, so admin-only posts are dropped here, on the server, never sent to visitors
   const shown = posts.filter((p) => admin || !p.adminOnly);
   const rows: PostType[][] = [];

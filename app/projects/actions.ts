@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { initAuth, ADMIN_EMAILS } from "@/lib/auth";
+import { initAuth, isAdmin } from "@/lib/auth";
 import dbConnect from "@/lib/mongoose";
 import Project from "@/lib/ProjectModel";
 import { isImageId, deleteUnusedImage } from "@/lib/ImageModel";
@@ -15,7 +15,7 @@ const webLink = (href: string) => { try { return ["http:", "https:"].includes(ne
 
 export async function saveProject(project: ProjectType) {
     const session = await (await initAuth()).api.getSession({ headers: await headers() });
-    if (!session || !ADMIN_EMAILS.includes(session.user.email)) throw new Error("Unauthorized");
+    if (!isAdmin(session?.user)) throw new Error("Unauthorized");
     const key = text(project?.key, 100), name = text(project?.name, 200).trim();
     if (!key || !name) throw new Error("A project needs a name");
     const links = (Array.isArray(project.links) ? project.links : []).slice(0, 6)

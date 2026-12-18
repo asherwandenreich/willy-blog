@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getSession, ADMIN_EMAILS } from "@/lib/auth";
+import { getSession, isAdmin } from "@/lib/auth";
 import dbConnect from "@/lib/mongoose";
 import FoodEntryModel from "@/lib/CalorieModel";
 import SupplementDayModel from "@/lib/SupplementDayModel";
@@ -16,7 +16,7 @@ type Doc = { _id: unknown; day: string; name: string; calories: number; protein?
 export default async function CaloriesPage({ searchParams }: PageProps<"/calories">) {
     const session = await getSession();
     if (!session) return <main><SignInForm /></main>;
-    if (!ADMIN_EMAILS.includes(session.user.email)) {
+    if (!isAdmin(session.user)) {
         return <main className="flex-1 px-4 py-16 text-center text-zinc-500">The calorie tracker is private.</main>;
     }
 

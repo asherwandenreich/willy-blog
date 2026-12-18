@@ -1,7 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
-import { initAuth, ADMIN_EMAILS } from "@/lib/auth";
+import { initAuth, isAdmin } from "@/lib/auth";
 import dbConnect from "@/lib/mongoose";
 import WardrobeItem, { CATEGORIES } from "@/lib/WardrobeModel";
 
@@ -24,7 +24,7 @@ const isId = (id: unknown): id is string => typeof id === "string" && /^[a-f0-9]
 
 async function adminSession() {
     const session = await (await initAuth()).api.getSession({ headers: await headers() });
-    return session && ADMIN_EMAILS.includes(session.user.email) ? session : null;
+    return isAdmin(session?.user) ? session : null;
 }
 
 // The whole wardrobe and who's signed in, or null when the visitor isn't an admin. The page calls it on load,
