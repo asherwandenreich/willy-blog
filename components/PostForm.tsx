@@ -4,7 +4,7 @@ import type { PostType } from "@/app/post/actions";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import ImagePicker from "./ImagePicker";
-import { NAME_MAX } from "@/lib/names";
+import { NAME_MAX, SUMMARY_MAX } from "@/lib/names";
 
 const submit = "rounded-full px-5 py-2 bg-black dark:bg-white text-white dark:text-black hover:opacity-80 disabled:opacity-50";
 const field = "w-full rounded-lg border border-zinc-200 dark:border-zinc-800 bg-transparent px-3 py-2";
@@ -91,6 +91,20 @@ function PostForm({
                 value={newPost.title}
                 onChange={(e) => setNewPost({ ...newPost, title: e.target.value })}
             />
+            <div>
+                <textarea
+                    placeholder="Short description (optional): what you'd say to get someone to click it"
+                    aria-label="Short description"
+                    maxLength={SUMMARY_MAX}
+                    rows={2}
+                    className={`${field} text-sm resize-none`}
+                    value={newPost.summary ?? ""}
+                    onChange={(e) => setNewPost({ ...newPost, summary: e.target.value })}
+                />
+                <p className="mt-1 text-right text-xs text-zinc-500">
+                    Shows under the title on the blogs page · {(newPost.summary ?? "").length}/{SUMMARY_MAX}
+                </p>
+            </div>
             {!request && (
                 <input
                     type="text"

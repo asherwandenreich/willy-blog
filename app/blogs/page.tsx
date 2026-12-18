@@ -20,14 +20,14 @@ function PostCard({ post, admin, side }: { post: PostType; admin: boolean; side:
       <article className={`relative overflow-hidden transition-colors hover:bg-white/80 active:bg-white/90 dark:hover:bg-black/65 dark:active:bg-black/75 ${frost}`}>
         <Cover
           image={post.image}
-          className={post.image ? "" : "px-4 pt-4 pr-12"}
+          className={post.image ? "" : `px-4 pt-4 pr-12 ${post.summary ? "" : "pb-4"}`}
           title={<Link href={`/blogs/${post.id}`} className="after:absolute after:inset-0 after:rounded-2xl">{post.title}</Link>}
           sub={byline(post, "short")}
         />
-        {/* padding goes on a wrapper: on the clamped paragraph itself, the cut-off line shows through it */}
-        <div className="px-4 pb-4 pt-2">
-          <p className="line-clamp-4 whitespace-pre-wrap text-[15px] leading-snug"><RedactedText text={post.content.join("\n\n")} admin={admin} /></p>
-        </div>
+        {/* the writer's own teaser, if they gave one (not the opening lines: a reason to click, not a spoiler) */}
+        {post.summary && (
+          <p className="px-4 pb-4 pt-2 text-[15px] leading-snug"><RedactedText text={post.summary} admin={admin} /></p>
+        )}
         {admin && <PostMenu id={post.id} title={post.title} image={post.image} />}
       </article>
     </div>

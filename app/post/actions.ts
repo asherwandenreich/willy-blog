@@ -6,7 +6,7 @@ import { initAuth, ADMIN_EMAILS } from "@/lib/auth";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { isImageId, deleteUnusedImage } from "@/lib/ImageModel";
-import { NAME_MAX } from "@/lib/names";
+import { NAME_MAX, SUMMARY_MAX } from "@/lib/names";
 
 export interface PostType {
     id: string;
@@ -15,10 +15,13 @@ export interface PostType {
     content: string[];
     image?: string;
     author?: string;
+    summary?: string;
     adminOnly?: boolean;
 }
 
-const authorOf = (post: PostType) => String(post.author ?? "").trim().replace(/\s+/g, " ").slice(0, NAME_MAX) || undefined;
+const oneLine = (s: unknown, max: number) => String(s ?? "").trim().replace(/\s+/g, " ").slice(0, max) || undefined;
+const authorOf = (post: PostType) => oneLine(post.author, NAME_MAX);
+const summaryOf = (post: PostType) => oneLine(post.summary, SUMMARY_MAX);
 
 export async function postBlog(post: PostType) {
     const auth = await initAuth();
@@ -28,7 +31,7 @@ export async function postBlog(post: PostType) {
     }
     if (post.image !== undefined && !isImageId(post.image)) throw new Error("Bad image");
     await dbConnect();
-    await Post.create({ ...post, author: authorOf(post), adminOnly: post.adminOnly === true });
+    await Post.create({ ...post, author: authorOf(post), summary: summaryOf(post), adminOnly: post.adminOnly === true });
     revalidatePath("/blogs"); // the list is cached (and prerendered on Vercel), so refresh it to show the new post
 
     /* try {
@@ -51,8 +54,13 @@ export async function updatePost(post: PostType) {
     const content = Array.isArray(post.content) ? post.content.map(String) : [];
     if (!title) throw new Error("A post needs a title");
     await dbConnect();
-    const old = await Post.findOneAndUpdate({ id: String(post.id) },
-        { title, content, adminOnly: post.adminOnly === true, ...(post.image ? { image: post.image } : { $unset: { image: 1 } }), ...(authorOf(post) ? { author: authorOf(post) } : {}) });
+    const summary = summaryOf(post), author = authorOf(post);
+    const unset = { ...(post.image ? {} : { image: 1 }), ...(summary ? {} : { summary: 1 }) }; // cleared fields leave the post
+    const old = await Post.findOneAndUpdate({ id: String(post.id) }, {
+        title, content, adminOnly: post.adminOnly === true,
+        ...(post.image ? { image: post.image } : {}), ...(summary ? { summary } : {}), ...(author ? { author } : {}),
+        ...(Object.keys(unset).length ? { $unset: unset } : {}),
+    });
     if (!old) throw new Error("No such post");
     if (old.image !== post.image) await deleteUnusedImage(old.image);
     revalidatePath("/blogs");

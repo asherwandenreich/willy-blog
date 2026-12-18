@@ -7,6 +7,7 @@ const InboxSchema = new Schema(
         name: { type: String, required: true },
         email: { type: String, required: true },
         title: String, // blog requests only
+        summary: String, // blog requests only, optional
         content: { type: [String], required: true },
     },
     { timestamps: true },

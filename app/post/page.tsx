@@ -17,7 +17,7 @@ async function Page({ searchParams }: PageProps<"/post">) {
         const p = await Post.findOne({ id: edit }).lean<PostType>();
         if (!p) redirect("/blogs");
         // only plain fields: the database's own (_id and such) can't be handed to the browser
-        initial = { id: p.id, date: p.date, title: p.title, content: p.content, author: p.author || DEFAULT_AUTHOR, adminOnly: p.adminOnly === true, ...(p.image ? { image: p.image } : {}) };
+        initial = { id: p.id, date: p.date, title: p.title, content: p.content, author: p.author || DEFAULT_AUTHOR, adminOnly: p.adminOnly === true, ...(p.summary ? { summary: p.summary } : {}), ...(p.image ? { image: p.image } : {}) };
     }
 
     return(

@@ -20,6 +20,7 @@ const PostSchema = new Schema(
         },
         image: String, // id of the cover image (lib/ImageModel.ts), if it has one
         author: String, // who wrote it, shown beside the date (posts from before this have none: DEFAULT_AUTHOR)
+        summary: String, // the writer's short description, shown on its card on /blogs (none: just the title)
         adminOnly: Boolean, // hidden from everyone but admins: left off /blogs, and its page acts like it doesn't exist
     },
     { timestamps: true },

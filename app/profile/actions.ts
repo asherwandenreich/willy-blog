@@ -6,6 +6,7 @@ import { initAuth, ADMIN_EMAILS } from "@/lib/auth";
 import dbConnect from "@/lib/mongoose";
 import Inbox from "@/lib/InboxModel";
 import Post from "@/lib/PostModel";
+import { SUMMARY_MAX } from "@/lib/names";
 
 const MAX = 20000; // characters per text, so nobody can fill the database with one request
 
@@ -31,13 +32,14 @@ export async function sendMessage(message: string) {
 }
 
 // Same shape postBlog takes, so the post form can send it
-export async function requestBlog(post: { title: string; content: string[] }) {
+export async function requestBlog(post: { title: string; content: string[]; summary?: string }) {
     const from = await signedIn();
     const title = text(post?.title).slice(0, 300);
     const content = Array.isArray(post?.content) ? post.content.slice(0, 100).map(text).filter((p) => p.trim()) : [];
+    const summary = text(post?.summary).trim().replace(/\s+/g, " ").slice(0, SUMMARY_MAX) || undefined;
     if (!title.trim() || !content.length) throw new Error("Empty post");
     await dbConnect();
-    await Inbox.create({ kind: "blog", ...from, title, content });
+    await Inbox.create({ kind: "blog", ...from, title, summary, content });
     revalidatePath("/profile");
 }
 
@@ -49,7 +51,7 @@ export async function reviewBlog(requestId: string, approve: boolean) {
     if (request && approve) {
         // the byline is the name they go by now (they may have changed it on their profile since asking)
         const sender = await (await (await initAuth()).$context).internalAdapter.findUserByEmail(request.email);
-        await Post.create({ id: crypto.randomUUID(), date: new Date(), title: request.title, content: request.content, author: sender?.user.name || request.name });
+        await Post.create({ id: crypto.randomUUID(), date: new Date(), title: request.title, summary: request.summary || undefined, content: request.content, author: sender?.user.name || request.name });
         revalidatePath("/blogs");
     }
     revalidatePath("/profile");

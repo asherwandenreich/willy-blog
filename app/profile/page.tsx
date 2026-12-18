@@ -20,7 +20,7 @@ import { requestBlog } from "./actions";
 
 const heading = "mt-10 mb-6 text-4xl font-bold";
 
-type Request = { _id: unknown; name: string; email: string; title: string; content: string[]; createdAt: Date };
+type Request = { _id: unknown; name: string; email: string; title: string; summary?: string; content: string[]; createdAt: Date };
 
 // Admins: blog requests from visitors, oldest first
 async function BlogRequests() {
@@ -36,6 +36,7 @@ async function BlogRequests() {
           <p className="mb-3 text-sm text-zinc-500">
             from {r.name} ({r.email}) · {r.createdAt.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
           </p>
+          {r.summary && <p className="mb-3 italic text-zinc-600 dark:text-zinc-400">{r.summary}</p>}
           <div className="flex flex-col gap-3 whitespace-pre-wrap leading-relaxed">
             {r.content.map((p, i) => <p key={i}>{p}</p>)}
           </div>
