@@ -2,8 +2,10 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { FreeTierClient, GetAccountPlanStateCommand, GetFreeTierUsageCommand } from "@aws-sdk/client-freetier";
 import dbConnect from "@/lib/mongoose";
+import { ADMIN_EMAILS } from "@/lib/auth";
 import { BackendShell, Ready, Terminal } from "./BackendLink";
 import VisitsChart from "./VisitsChart";
+import UserButtons from "./UserButtons";
 
 // Admins only: site traffic and how much of each platform's free allowance the site uses, on one screen.
 // Profile renders this for ?tab=backend. Visits are recorded by proxy.ts.
@@ -157,15 +159,45 @@ async function Dashboard() {
   </>);
 }
 
-export default function Backend() {
+// Every account, oldest first. Willy (owner) gets every button, other admins just "Set password" on accounts that aren't
+// admins. The ADMIN_EMAILS have none, so nobody can lock him out.
+async function Users({ owner }: { owner: boolean }) {
+  const db = (await dbConnect()).connection.db!;
+  type Doc = { _id: unknown; name: string; email: string; createdAt: Date; admin?: boolean };
+  const users = await db.collection<Doc>("user").find({}, { projection: { name: 1, email: 1, createdAt: 1, admin: 1 } }).sort({ createdAt: 1 }).toArray();
+  return (
+    <Panel title="Users" sub={`${users.length} accounts · oldest first`} d={0.65}>
+      <ul className="flex flex-col divide-y divide-(--bk-line) text-[13px]">
+        {users.map((u) => {
+          const fixed = ADMIN_EMAILS.includes(u.email);
+          return (
+            <li key={String(u._id)} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2">
+              <span className="min-w-0 flex-1">
+                {u.name}{(fixed || u.admin) && <span className="ml-2 text-(--bk-accent)">admin</span>}
+                <span className="block truncate text-(--bk-mute)">{u.email} · joined {u.createdAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
+              </span>
+              {fixed ? <span className="text-(--bk-mute)">always admin</span> : (owner || !u.admin) && <UserButtons id={String(u._id)} name={u.name} admin={u.admin === true} owner={owner} />}
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
+  );
+}
+
+export default function Backend({ owner }: { owner: boolean }) {
   return (
     <BackendShell>
-      <div className="flex min-h-full flex-col gap-3 p-4 lg:h-full lg:p-6">
-        <div className="flex items-center justify-between">
-          <h1 className="text-lg"><span className="text-(--bk-accent)">willy.work</span><span className="text-(--bk-mute)"> / </span>backend</h1>
-          <Link href="/profile" className="rounded-lg border border-(--bk-line) px-3 py-1.5 text-sm text-(--bk-mute) hover:bg-(--bk-raised) hover:text-(--bk-text)">← Back</Link>
+      <div className="flex flex-col gap-3 p-4 lg:p-6">
+        {/* the dashboard fills the first screen; Users is below it */}
+        <div className="flex min-h-[calc(100dvh-2rem)] flex-col gap-3 lg:h-[calc(100dvh-3rem)] lg:min-h-0">
+          <div className="flex items-center justify-between">
+            <h1 className="text-lg"><span className="text-(--bk-accent)">willy.work</span><span className="text-(--bk-mute)"> / </span>backend</h1>
+            <Link href="/profile" className="rounded-lg border border-(--bk-line) px-3 py-1.5 text-sm text-(--bk-mute) hover:bg-(--bk-raised) hover:text-(--bk-text)">← Back</Link>
+          </div>
+          <Suspense fallback={<Terminal />}><Dashboard /></Suspense>
         </div>
-        <Suspense fallback={<Terminal />}><Dashboard /></Suspense>
+        <Suspense><Users owner={owner} /></Suspense>
       </div>
     </BackendShell>
   );

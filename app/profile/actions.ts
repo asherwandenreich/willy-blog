@@ -57,13 +57,37 @@ export async function reviewBlog(requestId: string, approve: boolean) {
     revalidatePath("/profile");
 }
 
-// Willy only: give an account admin or take it away (the Users tab). The ADMIN_EMAILS can't be changed here.
-export async function setAdmin(userId: string, value: boolean) {
+// The account a backend Users button acts on, once the person pressing it is allowed to. Willy only (OWNER_EMAIL), unless
+// anyAdmin; even then other admins only reach accounts that aren't admins. Nobody can touch the ADMIN_EMAILS.
+async function target(userId: string, { anyAdmin = false } = {}) {
     const session = await (await initAuth()).api.getSession({ headers: await headers() });
-    if (session?.user.email !== OWNER_EMAIL) throw new Error("Unauthorized");
+    const owner = session?.user.email === OWNER_EMAIL;
+    if (!owner && !(anyAdmin && isAdmin(session?.user))) throw new Error("Unauthorized");
     const ctx = await (await initAuth()).$context;
     const user = await ctx.internalAdapter.findUserById(String(userId));
-    if (!user || ADMIN_EMAILS.includes(user.email)) throw new Error("That account can't be changed");
+    if (!user || ADMIN_EMAILS.includes(user.email) || (!owner && isAdmin(user))) throw new Error("That account can't be changed");
+    return { ctx, user };
+}
+
+export async function setAdmin(userId: string, value: boolean) {
+    const { ctx, user } = await target(userId);
     await ctx.internalAdapter.updateUser(user.id, { admin: value === true });
     revalidatePath("/profile");
+}
+
+// Deletes the account, its sign-ins and its password. Blogs and messages it sent stay.
+export async function deleteUser(userId: string) {
+    const { ctx, user } = await target(userId);
+    await ctx.internalAdapter.deleteUser(user.id);
+    revalidatePath("/profile");
+}
+
+// Any admin: a new password for someone who forgot theirs. Only its hash is stored, so the old one can't be looked up.
+// Signs the account out everywhere. An admin's password is Willy's to reset, or resetting his would be a way to become him.
+export async function setPassword(userId: string, password: string) {
+    const { ctx, user } = await target(userId, { anyAdmin: true });
+    const { minPasswordLength: min, maxPasswordLength: max } = ctx.password.config;
+    if (typeof password !== "string" || password.length < min || password.length > max) throw new Error("Bad password length");
+    await ctx.internalAdapter.updatePassword(user.id, await ctx.password.hash(password));
+    await ctx.internalAdapter.deleteUserSessions(user.id);
 }

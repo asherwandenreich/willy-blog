@@ -11,8 +11,8 @@ export const ADMIN_EMAILS = ["willvtran@gmail.com", "asherwandenreich@gmail.com"
 // The only account that can give or take admin on the Users tab
 export const OWNER_EMAIL = "willvtran@gmail.com";
 
-// Every admin check on the site goes through this. Admins are the ADMIN_EMAILS (always, and the Users tab can't demote
-// them, so nobody gets locked out) plus anyone given the admin flag on /profile?tab=users.
+// Every admin check on the site goes through this. Admins are the ADMIN_EMAILS (always, and the Users panel can't demote
+// them, so nobody gets locked out) plus anyone given the admin flag in the backend's Users panel.
 export const isAdmin = (user?: { email: string; admin?: boolean | null }) =>
     !!user && (ADMIN_EMAILS.includes(user.email) || user.admin === true);
 

@@ -67,5 +67,5 @@ export function BackendShell({ children }: { children: React.ReactNode }) {
     document.documentElement.dataset.backend = "";
     return () => { delete document.documentElement.dataset.backend; };
   }, []);
-  return <div className="backend-page fixed inset-0 z-30 overflow-y-auto lg:overflow-hidden">{children}</div>;
+  return <div className="backend-page fixed inset-0 z-30 overflow-y-auto">{children}</div>;
 }
