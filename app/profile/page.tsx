@@ -7,6 +7,7 @@ import SignOutButton from "@/components/SignOutButton";
 import PostForm from "@/components/PostForm";
 import MessageForm from "@/components/MessageForm";
 import NameForm from "@/components/NameForm";
+import PasswordForm from "@/components/PasswordForm";
 import ReviewButtons from "@/components/ReviewButtons";
 import CollegeHub from "@/components/CollegeHub";
 import CollegeModel from "@/lib/CollegeModel";
@@ -104,6 +105,7 @@ export default async function Profile({ searchParams }: PageProps<"/profile">) {
           </Link>
         )}
         <NameForm name={session.user.name} />
+        <PasswordForm />
         <SignOutButton />
       </>)}
       {current === "contribute" && (<>

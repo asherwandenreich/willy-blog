@@ -8,8 +8,9 @@ import dbConnect from "./mongoose";
 import { NAME_MAX } from "./names";
 
 export const ADMIN_EMAILS = ["willvtran@gmail.com", "asherwandenreich@gmail.com"];
-// The only account that can give or take admin on the Users tab
-export const OWNER_EMAIL = "willvtran@gmail.com";
+// Willy's account on the site, the only one that can give or take admin and delete accounts (the backend's Users panel).
+// willvtran@gmail.com has no account here.
+export const OWNER_EMAIL = "asherwandenreich@gmail.com";
 
 // Every admin check on the site goes through this. Admins are the ADMIN_EMAILS (always, and the Users panel can't demote
 // them, so nobody gets locked out) plus anyone given the admin flag in the backend's Users panel.

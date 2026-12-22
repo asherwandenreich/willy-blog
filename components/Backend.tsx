@@ -172,9 +172,9 @@ async function Users({ owner }: { owner: boolean }) {
           const fixed = ADMIN_EMAILS.includes(u.email);
           return (
             <li key={String(u._id)} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2">
-              <span className="min-w-0 flex-1">
+              <span className="min-w-60 flex-1 wrap-anywhere">
                 {u.name}{(fixed || u.admin) && <span className="ml-2 text-(--bk-accent)">admin</span>}
-                <span className="block truncate text-(--bk-mute)">{u.email} · joined {u.createdAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
+                <span className="block text-(--bk-mute)">{u.email} · joined {u.createdAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
               </span>
               {fixed ? <span className="text-(--bk-mute)">always admin</span> : (owner || !u.admin) && <UserButtons id={String(u._id)} name={u.name} admin={u.admin === true} owner={owner} />}
             </li>

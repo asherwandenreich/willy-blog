@@ -77,9 +77,20 @@ assert.equal(await api.getSession({ headers: globalThis.testHeaders }), null); /
 await signIn("friend", NEW);
 assert.ok(!JSON.stringify(db).includes(NEW)); // stored hashed
 
+// changing your own password (Profile): needs the current one, and other sign-ins end
+const me = await join("me");
+await signIn("me", OLD);
+const change = (currentPassword) => api.changePassword({ body: { currentPassword, newPassword: NEW, revokeOtherSessions: true }, headers: new Headers({ cookie: me.cookie }) });
+await assert.rejects(change("wrong-password"));
+await signIn("me", OLD);
+await change(OLD);
+assert.equal(db.session.filter((s) => s.userId === me.id).length, 1);
+await assert.rejects(signIn("me", OLD));
+await signIn("me", NEW);
+
 // Willy: everything, except on the ADMIN_EMAILS
 as(willy);
-for (const t of [willy, other]) for (const p of [setPassword(t.id, NEW), setAdmin(t.id, false), deleteUser(t.id)]) await refused(p, FIXED);
+for (const t of [willy, other]) await Promise.all([setPassword(t.id, NEW), setAdmin(t.id, false), deleteUser(t.id)].map((p) => refused(p, FIXED)));
 await setPassword(admin2.id, NEW);
 await signIn("admin2", NEW);
 await setAdmin(friend.id, true);
