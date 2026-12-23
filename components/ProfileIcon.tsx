@@ -6,8 +6,6 @@ const ICONS: Record<string, React.ReactNode> = {
     "": <path d="M2.5 7.5 8 3l5.5 4.5M4 6.5V13h3V9.5h2V13h3V6.5" />,
     // Blog requests: an inbox tray
     requests: <><path d="M2.5 9.5 4.2 3.5h7.6l1.7 6v3h-11z" /><path d="M2.5 9.5h3l1 1.5h3l1-1.5h3" /></>,
-    // College: a graduation cap
-    college: <><path d="M1.5 6 8 3l6.5 3L8 9z" /><path d="M4.5 7.6v2.9c0 1 1.6 2 3.5 2s3.5-1 3.5-2V7.6M14.5 6v3.5" /></>,
     // SAT: an answer sheet with a bubble filled in
     sat: <><circle cx="4" cy="4.5" r="1.7" /><circle cx="4" cy="11.5" r="1.7" fill="currentColor" /><path d="M8.5 4.5h5M8.5 11.5h5" /></>,
     // Shopping: a cart

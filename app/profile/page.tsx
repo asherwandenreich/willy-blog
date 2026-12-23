@@ -9,10 +9,6 @@ import MessageForm from "@/components/MessageForm";
 import NameForm from "@/components/NameForm";
 import PasswordForm from "@/components/PasswordForm";
 import ReviewButtons from "@/components/ReviewButtons";
-import CollegeHub from "@/components/CollegeHub";
-import CollegeModel from "@/lib/CollegeModel";
-import { COLLEGE_SEED } from "@/lib/collegeSeed";
-import type { College } from "@/lib/college";
 import ShoppingList, { type ShoppingItem } from "@/components/ShoppingList";
 import ShoppingItemModel from "@/lib/ShoppingModel";
 import ProfileShell, { type ProfileTab } from "@/components/ProfileShell";
@@ -48,19 +44,6 @@ async function BlogRequests() {
   </>);
 }
 
-// Admins: the college application tracker. The first visit fills it from lib/collegeSeed.ts.
-async function loadColleges(): Promise<College[]> {
-  await dbConnect();
-  if (!(await CollegeModel.exists({}))) await CollegeModel.insertMany(COLLEGE_SEED.map((c, order) => ({ ...c, order })));
-  type Doc = Omit<College, "id" | "tasks"> & { _id: unknown; tasks: (Omit<College["tasks"][number], "id"> & { _id: unknown })[] };
-  const docs = (await CollegeModel.find().sort({ order: 1, createdAt: 1 }).lean()) as unknown as Doc[];
-  return docs.map((c) => ({
-    id: String(c._id), name: c.name, plan: c.plan || undefined, deadline: c.deadline || undefined, portal: c.portal || undefined,
-    status: c.status, link: c.link || undefined, notes: c.notes || undefined,
-    tasks: c.tasks.map((t) => ({ id: String(t._id), text: t.text, due: t.due || undefined, done: Boolean(t.done), details: t.details || undefined, link: t.link || undefined })),
-  }));
-}
-
 // Admins: the shopping list (the component sorts it into "to buy" and "checked off")
 async function loadShopping(): Promise<ShoppingItem[]> {
   await dbConnect();
@@ -81,7 +64,7 @@ export default async function Profile({ searchParams }: PageProps<"/profile">) {
   // (Hiding the private ones from visitors is just tidiness: each page checks again.)
   const rustbreeder = { tab: "rustbreeder", label: "Rustbreeder", href: "/rustbreeder" };
   const tabs: ProfileTab[] = admin ? [
-    { tab: "", label: "Home" }, { tab: "requests", label: "Blog requests" }, { tab: "college", label: "College" },
+    { tab: "", label: "Home" }, { tab: "requests", label: "Blog requests" },
     { tab: "sat", label: "SAT", href: "/sat" }, { tab: "shopping", label: "Shopping" },
     { tab: "calories", label: "Calories", href: "/calories" }, { tab: "wardrobe", label: "Wardrobe", href: "/wardrobe" },
     { tab: "instagram", label: "Instagram", href: "/followback" }, rustbreeder, { tab: "backend", label: "Backend" },
@@ -89,10 +72,7 @@ export default async function Profile({ searchParams }: PageProps<"/profile">) {
   const asked = (await searchParams).tab;
   const current = tabs.find((t) => t.tab === asked && !t.href)?.tab ?? "";
 
-  const colleges = current === "college" ? await loadColleges() : [];
   const shopping = current === "shopping" ? await loadShopping() : [];
-  // "today" in California, so days-left counts match the calendar on the wall
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
 
   return (
     <ProfileShell tabs={tabs} current={current}>
@@ -118,7 +98,6 @@ export default async function Profile({ searchParams }: PageProps<"/profile">) {
         <MessageForm />
       </>)}
       {current === "requests" && <BlogRequests />}
-      {current === "college" && <CollegeHub colleges={colleges} today={today} />}
       {current === "shopping" && <ShoppingList items={shopping} />}
       {current === "backend" && <Backend owner={session.user.email === OWNER_EMAIL} />}
     </ProfileShell>

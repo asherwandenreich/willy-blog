@@ -14,7 +14,7 @@ function TabSkeleton({ tab, label }: ProfileTab) {
   return (
     <div role="status" aria-label={`Loading ${label}`}>
       {tab ? <h1 className="mt-10 mb-6 text-4xl font-bold">{label}</h1> : <Bone className="mt-10 mb-6 h-10 w-72" />}
-      {["requests", "college", "shopping", "sat"].includes(tab) ? <CardBones /> : (
+      {["requests", "shopping", "sat"].includes(tab) ? <CardBones /> : (
         <div className="flex flex-col gap-3">
           <Bone className={tab ? "h-52" : "h-11 w-64"} />
           <Bone className={`h-10 w-24 rounded-full ${tab ? "self-end" : ""}`} />
