@@ -4,8 +4,8 @@ import { useRef, useState } from "react";
 import { uploadImage, discardImage } from "@/app/images/actions";
 
 // Shrink a picked photo in the browser (at most 1600px wide, WebP or JPEG, under ~900KB), upload it, and
-// return its id. Server actions accept up to 1MB, and big photos would make pages slow anyway.
-export async function shrinkAndUpload(file: File) {
+// return its id. `isPrivate` ones only load for admins. Server actions accept up to 1MB, and big photos would make pages slow anyway.
+export async function shrinkAndUpload(file: File, isPrivate = false) {
     const bitmap = await createImageBitmap(file);
     const k = Math.min(1, 1600 / bitmap.width);
     const canvas = document.createElement("canvas");
@@ -21,6 +21,7 @@ export async function shrinkAndUpload(file: File) {
     if (!blob || blob.size >= 900_000) throw new Error("Image too large");
     const form = new FormData();
     form.append("image", new File([blob], "cover", { type: blob.type }));
+    if (isPrivate) form.append("private", "1");
     return uploadImage(form);
 }
 

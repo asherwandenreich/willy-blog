@@ -207,6 +207,11 @@
   & .card { cursor: pointer; opacity: 0; animation: ri-card .85s var(--ease) forwards; animation-delay: var(--d); outline: none }
   & .art { position: relative; aspect-ratio: 5/4; display: grid; place-items: center; overflow: hidden; background: radial-gradient(rgba(236,236,232,.06) 1px, transparent 1.2px) 0 0/16px 16px, #0a0a0a; border: 1px solid var(--line); transition: background-color .5s, border-color .5s }
   & .art::after, & .scanner .x { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top right, transparent calc(50% - .5px), var(--line) 50%, transparent calc(50% + .5px)), linear-gradient(to top left, transparent calc(50% - .5px), var(--line) 50%, transparent calc(50% + .5px)) }
+  /* a photo hides the crossed lines and gets a soft light behind it, so dark clothes still stand out */
+  & .art .photo, & .scanner .photo { position: absolute; inset: 0; width: 100%; height: 100%; padding: 40px 18px 20px; object-fit: contain }
+  & .art:has(.photo) { background: radial-gradient(circle at center, rgba(236,236,232,.46), rgba(236,236,232,.14) 78%), #0a0a0a }
+  & .scanner:has(.photo) { background-image: radial-gradient(circle at center, rgba(236,236,232,.42), rgba(236,236,232,.04) 62%) }
+  & .art:has(.photo)::after, & .scanner:has(.photo) .x { display: none }
   & .noimg { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 9px 14px; background-color: inherit; color: var(--dim); text-align: center }
   & .noimg b { font-weight: 500; color: var(--mute); transition: color .4s }
   & .card:hover .art, & .card:focus-visible .art { background-color: #0c0e08; border-color: rgba(200,250,30,.28) }
@@ -268,6 +273,7 @@
   & .scanline { position: absolute; left: 0; right: 0; height: 1px; background: var(--g); box-shadow: 0 0 12px var(--g); opacity: .45; animation: ri-scan 3.4s ease-in-out infinite; z-index: 2 }
   & .profile { position: absolute; left: 32px; top: 24px; z-index: 2; border-left: 1px solid var(--g); padding-left: 9px; line-height: 1.7; color: var(--mute) }
   & .profile b { color: var(--g); font-weight: 400 }
+  & .scanner .flip { position: absolute; right: 32px; top: 24px; z-index: 3 }
   & .scanner .sw { position: absolute; right: 30px; bottom: 18px; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(236,236,232,.3); z-index: 2 }
   & .dr-name h2 { font-weight: 500; font-size: 34px; letter-spacing: -.03em; line-height: 1.02; margin-top: 8px }
   & .specs div { display: grid; grid-template-columns: 140px 1fr; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line) }
@@ -288,6 +294,9 @@
   & .m-head h2 { font-weight: 500; font-size: 32px; letter-spacing: -.03em; margin-top: 8px }
   & .fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 28px }
   & .fgrid .full { grid-column: 1/-1 }
+  & .pfield { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px }
+  & .pfield .art { width: 100% }
+  & .pfield .photo { padding: 12px }
   & .fgrid .uf input, & .fgrid .uf select, & .fgrid .uf textarea { font-size: 16px }
   & .m-foot { display: flex; justify-content: flex-end; gap: 12px; margin-top: 34px }
 

@@ -4,13 +4,15 @@ import Link from "next/link";
 import { Fragment, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
 import { deleteItem, loadWardrobe, saveItem, type Category, type Item } from "@/app/wardrobe/actions";
+import { discardImage } from "@/app/images/actions";
+import { shrinkAndUpload } from "./ImagePicker";
 
 // Rudimentary Intelligence, the wardrobe on /wardrobe. Boot screen, then the login (the site's own accounts;
 // only admins get in), then the inventory. Styles are in app/wardrobe/wardrobe.css.
 
 type Screen = "boot" | "login" | "app";
 type Line = { t: string; text: string; state: "pend" | "ok" | "fail" };
-type Draft = { name: string; cat: Category; brand: string; size: string; value: string; color: string; notes: string };
+type Draft = { name: string; cat: Category; brand: string; size: string; value: string; color: string; notes: string; image?: string; back?: string };
 type Spot = { x: number; y: number; dx?: number; dy?: number; dur?: number; g?: boolean };
 
 const CATS: Record<Category, string> = { TOP: "Tops", BTM: "Bottoms", OUT: "Outerwear", FTW: "Footwear", ACC: "Accessories" };
@@ -249,6 +251,18 @@ const Split = ({ text, delay = 0 }: { text: string; delay?: number }) => (
 const Back = () => <Link href="/" className="back"><span aria-hidden>←</span> willy.work</Link>;
 const Brackets = () => <><i className="br a" /><i className="br b" /><i className="br c" /><i className="br d" /></>;
 const NoImg = ({ title = "No image" }: { title?: string }) => <div className="noimg mono"><b>{title}</b><span>ERR 404 — IMG_NULL</span></div>;
+// An item's photo (a cutout with no background, ideally), or the placeholder until it has one
+// The server only takes a few requests at once and refuses the rest (429), so a page full of photos asks again for any that failed
+const retryPhoto = ({ currentTarget: img }: { currentTarget: HTMLImageElement }) => {
+    const tries = Number(img.dataset.tries ?? 0);
+    if (tries >= 6) return;
+    img.dataset.tries = String(tries + 1);
+    setTimeout(() => { img.src = img.src; }, (0.5 + Math.random()) * 300 * 2 ** tries);
+};
+const Photo = ({ image, title }: { image?: string; title?: string }) => image
+    // eslint-disable-next-line @next/next/no-img-element
+    ? <img key={image} className="photo" src={`/images/${image}`} alt="" loading="lazy" decoding="async" onError={retryPhoto} /> : <NoImg title={title} />;
+const SIDES = [["image", "Front"], ["back", "Back"]] as const;
 const Arrow = () => <svg viewBox="0 0 16 16" aria-hidden><path d="M1 8h13M9 3l5 5-5 5" /></svg>;
 const PlusIcon = () => <svg viewBox="0 0 16 16" aria-hidden><path d="M8 2v12M2 8h12" /></svg>;
 
@@ -306,6 +320,9 @@ export default function Wardrobe({ className, initial }: { className: string; in
     const [editing, setEditing] = useState<Item | null>(null);
     const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
     const [saving, setSaving] = useState(false);
+    const [uploading, setUploading] = useState<"image" | "back" | null>(null);
+    const [flipped, setFlipped] = useState(false); // the open item shows its back
+    const modalRun = useRef(0); // goes up each time the form opens or closes, so a slow upload can tell it was left behind
     const nameRef = useRef<HTMLInputElement>(null);
 
     /* ----- screens ----- */
@@ -449,7 +466,7 @@ export default function Wardrobe({ className, initial }: { className: string; in
     }
 
     async function signOut() {
-        setDrawerOn(false); setModalOn(false);
+        setDrawerOn(false); closeModal();
         await authClient.signOut().catch(() => {});
         hasSession.current = false;
         setEmail(""); setPassword(""); setAuthError("");
@@ -480,7 +497,7 @@ export default function Wardrobe({ className, initial }: { className: string; in
         try { localStorage.setItem("ri.view", v); } catch {}
     }
     function openDrawer(item: Item) {
-        setSel(item); setArmed(false); setDrawerRun((r) => r + 1); setDrawerOn(true);
+        setSel(item); setFlipped(false); setArmed(false); setDrawerRun((r) => r + 1); setDrawerOn(true);
     }
     async function onDelete() {
         if (!sel) return;
@@ -499,21 +516,43 @@ export default function Wardrobe({ className, initial }: { className: string; in
         } catch { toast("Delete failed — try again"); }
     }
     function openModal(item: Item | null) {
+        modalRun.current++;
         setEditing(item);
         setDraft(item
-            ? { name: item.name, cat: item.cat, brand: item.brand, size: item.size, value: String(item.value), color: item.color, notes: item.notes }
+            ? { name: item.name, cat: item.cat, brand: item.brand, size: item.size, value: String(item.value), color: item.color, notes: item.notes, image: item.image, back: item.back }
             : { ...EMPTY_DRAFT, cat: filter === "ALL" ? "TOP" : filter });
         setModalOn(true);
         setTimeout(() => nameRef.current?.focus(), 200);
     }
+    // Drop a photo picked in the form but not saved (the server keeps it if a saved item uses it)
+    const dropPhoto = (id?: string) => { if (id) discardImage(id).catch(() => {}); };
+    function closeModal() {
+        if (!modalOn || saving) return;
+        modalRun.current++;
+        setModalOn(false); setUploading(null);
+        dropPhoto(draft.image); dropPhoto(draft.back);
+    }
+    async function pickPhoto(side: "image" | "back", file?: File) {
+        if (!file || uploading) return;
+        const run = modalRun.current, old = draft[side];
+        setUploading(side);
+        try {
+            const id = await shrinkAndUpload(file, true);
+            if (run !== modalRun.current) return dropPhoto(id);
+            setDraft((d) => ({ ...d, [side]: id }));
+            dropPhoto(old);
+        } catch { if (run === modalRun.current) toast("Photo upload failed — try another"); }
+        if (run === modalRun.current) setUploading(null);
+    }
     async function onSave(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
-        if (saving || !draft.name.trim()) return;
+        if (saving || uploading || !draft.name.trim()) return;
         setSaving(true);
         try {
             const saved = await saveItem({ ...draft, id: editing?.id, value: Number(draft.value) || 0 });
             setItems((list) => (editing ? list.map((i) => (i.id === saved.id ? saved : i)) : [saved, ...list]));
             if (sel?.id === saved.id) setSel(saved);
+            modalRun.current++;
             setModalOn(false);
             toast(`${saved.code} ${editing ? "updated" : "added"}`);
         } catch { toast("Save failed — try again"); }
@@ -523,7 +562,7 @@ export default function Wardrobe({ className, initial }: { className: string; in
     const onKey = useEffectEvent((e: KeyboardEvent) => {
         if (screenRef.current !== "app") return;
         const typing = e.target instanceof HTMLElement && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
-        if (e.key === "Escape") { if (modalOn) setModalOn(false); else setDrawerOn(false); }
+        if (e.key === "Escape") { if (modalOn) closeModal(); else setDrawerOn(false); }
         else if (!typing && e.key === "/") { e.preventDefault(); searchRef.current?.focus(); }
         else if (!typing && e.key.toLowerCase() === "n" && !modalOn) { e.preventDefault(); openModal(null); }
     });
@@ -692,10 +731,10 @@ export default function Wardrobe({ className, initial }: { className: string; in
                             shown.map((i, idx) => (
                                 <article key={i.id} className="card" tabIndex={0} role="button" aria-label={i.name} style={vars({ "--d": `${Math.min(idx, 16) * 55}ms` })}
                                     onClick={() => openDrawer(i)} onKeyDown={onCardKey(i)}>
-                                    <div className="art"><NoImg /><Brackets /><span className="sw" style={{ background: i.color }} /><span className="lbl mono">{i.code}</span></div>
+                                    <div className="art"><Photo image={i.image} /><Brackets /><span className="sw" style={{ background: i.color }} /><span className="lbl mono">{i.code}</span></div>
                                     <div className="c-top mono dim"><span>{CATS[i.cat]}</span><b>{money(i.value)}</b></div>
                                     <h3>{i.name}</h3>
-                                    <div className="c-meta">{i.brand || "Unbranded"} · {i.size || "—"}</div>
+                                    <div className="c-meta">{i.brand || "N/A"} · {i.size || "N/A"}</div>
                                 </article>
                             ))
                         ) : (
@@ -709,7 +748,7 @@ export default function Wardrobe({ className, initial }: { className: string; in
                                         {shown.map((i, idx) => (
                                             <tr key={i.id} tabIndex={0} style={vars({ "--d": `${Math.min(idx, 20) * 35}ms` })} onClick={() => openDrawer(i)} onKeyDown={onCardKey(i)}>
                                                 <td className="id">{i.code}</td><td className="nm">{i.name}</td><td>{CATS[i.cat]}</td>
-                                                <td className="hide-sm">{i.brand || "—"}</td><td className="hide-sm">{i.size || "—"}</td>
+                                                <td className="hide-sm">{i.brand || "N/A"}</td><td className="hide-sm">{i.size || "N/A"}</td>
                                                 <td className="hide-sm mono">{fmtD(i.added)}</td><td className="num">{money(i.value)}</td>
                                             </tr>
                                         ))}
@@ -732,14 +771,15 @@ export default function Wardrobe({ className, initial }: { className: string; in
                                     <svg className="r1" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" strokeWidth=".4" strokeDasharray="1 3" /></svg>
                                     <svg className="r2" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" strokeWidth=".5" strokeDasharray="18 70" /></svg>
                                 </div>
-                                <div className="x" /><NoImg title="No image data" /><Brackets /><div className="scanline" />
+                                <div className="x" /><Photo image={flipped ? sel.back : sel.image} title="No image data" /><Brackets /><div className="scanline" />
                                 <div className="profile mono">Profile locked<br /><b>{sel.code}</b><br />{CATS[sel.cat]}</div>
+                                {sel.back && <button type="button" className="link flip" onClick={() => setFlipped(!flipped)}>{flipped ? "See front" : "See back"}</button>}
                                 <span className="sw" style={{ background: sel.color }} />
                             </div>
-                            <div className="dr-name" style={vars({ "--n": 2 })}><span className="mono dim">{sel.brand || "Unbranded"}</span><h2>{sel.name}</h2></div>
+                            <div className="dr-name" style={vars({ "--n": 2 })}><span className="mono dim">{sel.brand || "Brand N/A"}</span><h2>{sel.name}</h2></div>
                             <dl className="specs mono" style={vars({ "--n": 3 })}>
                                 <div><dt>Category</dt><dd>{CATS[sel.cat]}</dd></div>
-                                <div><dt>Size</dt><dd>{sel.size || "—"}</dd></div>
+                                <div><dt>Size</dt><dd>{sel.size || "N/A"}</dd></div>
                                 <div><dt>Value</dt><dd>{money(sel.value)}</dd></div>
                                 <div><dt>Colour</dt><dd><span className="dot" style={{ background: sel.color }} />{sel.color.toUpperCase()}</dd></div>
                                 <div><dt>Added</dt><dd>{fmtD(sel.added)}</dd></div>
@@ -754,13 +794,21 @@ export default function Wardrobe({ className, initial }: { className: string; in
                 </aside>
 
                 {/* add / edit */}
-                <div className={cls("modal", modalOn && "on")} onClick={(e) => { if (e.target === e.currentTarget) setModalOn(false); }}>
+                <div className={cls("modal", modalOn && "on")} onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}>
                     <form className="mbox" onSubmit={onSave}>
                         <div className="m-head">
                             <div><span className="mono dim">[{editing ? editing.code : "New entry"}]</span><h2>{editing ? "Edit item" : "Add item"}</h2></div>
-                            <button type="button" className="link" onClick={() => setModalOn(false)}>Close ✕</button>
+                            <button type="button" className="link" onClick={closeModal}>Close ✕</button>
                         </div>
                         <div className="fgrid">
+                            {SIDES.map(([side, label]) => (
+                                <div key={side} className="pfield">
+                                    <div className="art"><Photo image={draft[side]} title={`No ${label.toLowerCase()}`} /></div>
+                                    <input type="file" accept="image/*" hidden onChange={(e) => { pickPhoto(side, e.target.files?.[0]); e.target.value = ""; }} />
+                                    <button type="button" className="btn sm" disabled={!!uploading} onClick={(e) => (e.currentTarget.previousElementSibling as HTMLInputElement).click()}><span>{uploading === side ? "Uploading…" : `${draft[side] ? "Change" : "Add"} ${label.toLowerCase()}`}</span></button>
+                                    {draft[side] && !uploading && <button type="button" className="link" onClick={() => { dropPhoto(draft[side]); setDraft({ ...draft, [side]: undefined }); }}>Remove</button>}
+                                </div>
+                            ))}
                             <label className="uf full"><span>Name</span><input ref={nameRef} required maxLength={60} placeholder="Tech shell jacket" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
                             <label className="uf"><span>Category</span>
                                 <select value={draft.cat} onChange={(e) => setDraft({ ...draft, cat: e.target.value as Category })}>
@@ -774,8 +822,8 @@ export default function Wardrobe({ className, initial }: { className: string; in
                             <label className="uf full"><span>Notes</span><textarea rows={2} maxLength={300} placeholder="Care instructions, fit notes…" value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} /></label>
                         </div>
                         <div className="m-foot">
-                            <button type="button" className="btn" onClick={() => setModalOn(false)}><span>Cancel</span></button>
-                            <button type="submit" className="btn solid" disabled={saving}><span>{saving ? "Saving…" : "Save"}</span><Arrow /></button>
+                            <button type="button" className="btn" onClick={closeModal}><span>Cancel</span></button>
+                            <button type="submit" className="btn solid" disabled={saving || !!uploading}><span>{saving ? "Saving…" : "Save"}</span><Arrow /></button>
                         </div>
                     </form>
                 </div>

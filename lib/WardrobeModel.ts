@@ -14,6 +14,8 @@ const WardrobeItemSchema = new Schema(
         color: String, // #rrggbb
         value: Number, // dollars
         notes: String,
+        image: String, // ids of its front and back photos in ImageModel.ts
+        back: String,
     },
     { timestamps: true },
 );

@@ -7,7 +7,7 @@ import Image, { deleteUnusedImage } from "@/lib/ImageModel";
 
 const TYPES = ["image/webp", "image/jpeg", "image/png"]; // no SVG: it can carry scripts
 
-// Admins: store an image and get back its id (shown at /images/<id>)
+// Admins: store an image and get back its id (shown at /images/<id>, to admins only when sent with private=1)
 export async function uploadImage(form: FormData) {
     const session = await (await initAuth()).api.getSession({ headers: await headers() });
     if (!isAdmin(session?.user)) throw new Error("Unauthorized");
@@ -15,7 +15,7 @@ export async function uploadImage(form: FormData) {
     if (!(file instanceof File) || !TYPES.includes(file.type)) throw new Error("Not an image");
     if (file.size > 1_000_000) throw new Error("Image too large");
     await dbConnect();
-    const saved = await Image.create({ data: Buffer.from(await file.arrayBuffer()), type: file.type });
+    const saved = await Image.create({ data: Buffer.from(await file.arrayBuffer()), type: file.type, private: form.get("private") === "1" });
     return String(saved._id);
 }
 
