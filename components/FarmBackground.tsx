@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
@@ -14,7 +14,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 // Blender (scripts/blender/lettuce.py, public/models/lettuce/lettuce.glb): one head per variety, at two levels
 // of detail, laid out six or eight to a tray as instances, each turned and sized at random. The racks and roof
 // are flat-coloured geometry, built a one-metre slice at a time; slices that fall behind the camera move to the
-// far end, so the aisle never ends.
+// far end, so the aisle never ends. The whole farm stays hidden until the lettuce is in, so the racks never show empty.
 
 const FOG = "#edf2eb";
 const hash = (a: number, b: number) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -190,16 +190,18 @@ function paintPlate(c: HTMLCanvasElement, text: string, font: string) {
 
 export default function FarmBackground({ kick }: { kick: RefObject<number> }) {
     const backRef = useRef<HTMLCanvasElement>(null), glRef = useRef<HTMLCanvasElement>(null);
+    const [ready, setReady] = useState(false); // the lettuce is on the racks (or never will be): the boot can play
 
     useEffect(() => {
         const back = backRef.current!, canvas = glRef.current!;
         const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const mono = getComputedStyle(canvas).getPropertyValue("--rb-mono").trim() || "monospace";
+        const font = getComputedStyle(canvas).getPropertyValue("--font-manjusaka").trim() || "serif";
         let renderer: THREE.WebGLRenderer;
         try {
             renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
         } catch {
             paintBackdrop(back, innerWidth, innerHeight, innerWidth * 0.56, innerHeight * 0.44); // no WebGL: just the greenhouse light
+            queueMicrotask(() => setReady(true));
             return;
         }
         renderer.setClearColor(0x000000, 0);
@@ -242,7 +244,7 @@ export default function FarmBackground({ kick }: { kick: RefObject<number> }) {
         const place = (s: (typeof slices)[number], k: number) => {
             s.k = k;
             s.group.position.z = -k * GAP;
-            for (const p of s.plates) { paintPlate(p.canvas, `${p.side < 0 ? "A" : "B"}${String(k % 100).padStart(2, "0")}`, mono); p.tex.needsUpdate = true; }
+            for (const p of s.plates) { paintPlate(p.canvas, `${p.side < 0 ? "A" : "B"}${String(k % 100).padStart(2, "0")}`, font); p.tex.needsUpdate = true; }
         };
         slices.forEach((s, k) => place(s, k));
 
@@ -355,9 +357,11 @@ export default function FarmBackground({ kick }: { kick: RefObject<number> }) {
                 };
                 return { hi: make("hi"), lo: make("lo") };
             });
+            for (const s of slices) place(s, s.k); // repaint the plates, now that the font has surely loaded
             fillLettuce(cam);
-            if (still) draw();
-        });
+            draw(); // the first draw is the slow one, so get it done before the boot animation starts
+            setReady(true);
+        }, undefined, () => { if (!gone) setReady(true); });
 
         const frame = (now: number) => {
             raf = requestAnimationFrame(frame);
@@ -388,7 +392,7 @@ export default function FarmBackground({ kick }: { kick: RefObject<number> }) {
     }, [kick]);
 
     return (
-        <div className="farm" aria-hidden>
+        <div className={`farm ${ready ? "ready" : ""}`} aria-hidden>
             <canvas ref={backRef} />
             <canvas ref={glRef} />
         </div>
