@@ -64,7 +64,7 @@ export default async function Calendar({ searchParams }: PageProps<"/calendar">)
   while (cells.length % 7) cells.push(null);
   const key = (day: number) => `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 
-  return (<main className="flex-1 flex flex-col px-4 pb-4">
+  return (<main className="page-in flex-1 flex flex-col px-4 pb-4">
           <div className="mt-3 mb-2 flex items-center justify-between">
             <ViewTransition key={offset} {...SLIDE}>
               <h1 className="text-2xl font-bold">

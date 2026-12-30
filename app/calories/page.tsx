@@ -17,7 +17,7 @@ export default async function CaloriesPage({ searchParams }: PageProps<"/calorie
     const session = await getSession();
     if (!session) return <main><SignInForm /></main>;
     if (!isAdmin(session.user)) {
-        return <main className="flex-1 px-4 py-16 text-center text-zinc-500">The calorie tracker is private.</main>;
+        return <main className="page-in flex-1 px-4 py-16 text-center text-zinc-500">The calorie tracker is private.</main>;
     }
 
     const today = todayKey();
@@ -41,7 +41,11 @@ export default async function CaloriesPage({ searchParams }: PageProps<"/calorie
     const vitamins = (await SupplementDayModel.findOne({ day }).lean()) as unknown as { taken?: string[] } | null;
     const recents = await loadRecents();
 
-    return <CalorieTracker key={day} day={day} today={today} entries={entries} week={week} taken={vitamins?.taken ?? []} recents={recents} />;
+    return (
+        <div className="page-in flex-1">
+            <CalorieTracker key={day} day={day} today={today} entries={entries} week={week} taken={vitamins?.taken ?? []} recents={recents} />
+        </div>
+    );
 }
 
 // Recents: the last dozen different foods logged on any day, newest first, with the numbers from their latest log.

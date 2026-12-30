@@ -24,7 +24,7 @@ export const CardBones = ({ n = 3 }: { n?: number }) => (
 // The single-column pages: a title and some text
 export default function PageSkeleton() {
   return (
-    <main role="status" aria-label="Loading" className="w-full max-w-2xl mx-auto px-4 pb-10">
+    <main role="status" aria-label="Loading" className="wait w-full max-w-2xl mx-auto px-4 pb-10">
       <Bone className="mt-10 mb-6 h-10 w-56" />
       <Lines n={6} />
     </main>

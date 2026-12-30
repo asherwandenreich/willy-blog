@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-// UI style options from the ⋯ menu, remembered in localStorage and shared by every component.
+// UI style options from the ☰ menu, remembered in localStorage and shared by every component.
 export type UiSettings = { field: boolean; lilyUi: boolean };
 
 const KEY = "ui-settings";

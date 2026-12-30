@@ -44,7 +44,7 @@ export default async function PlanPage() {
   const plan = await Plan.findOne().lean<{ body?: string; updatedAt?: Date }>();
 
   return (
-    <main className="w-full max-w-2xl mx-auto px-4 pb-16">
+    <main className="page-in w-full max-w-2xl mx-auto px-4 pb-16">
       <Link href="/profile" className="mt-6 inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100">
         <span aria-hidden>←</span> Profile
       </Link>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { btn } from "./Section";
 
 export default function SignOutButton() {
     const router = useRouter();
@@ -18,7 +19,7 @@ export default function SignOutButton() {
     return (
         <button
             type="button"
-            className="rounded-full px-5 py-2 border border-zinc-200 dark:border-zinc-800 hover:opacity-80 disabled:opacity-50"
+            className={btn}
             disabled={busy}
             onClick={signOut}
         >

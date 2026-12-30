@@ -42,8 +42,9 @@ function SignInForm() {
     }
 
     return (
-            <form onSubmit={handleSignIn} className="max-w-sm mx-auto flex flex-col gap-3">
-                <h1 className="mt-10 mb-3 text-4xl font-bold">{user.signUp ? "Sign up" : "Sign in"}</h1>
+            <form onSubmit={handleSignIn} className="page-in mx-auto mt-12 flex max-w-sm flex-col gap-3 rounded-2xl border-zinc-200 px-8 py-8 dark:border-zinc-800 sm:border">
+                <h1 className="text-center text-3xl">{user.signUp ? "Sign up" : "Sign in"}</h1>
+                <p className="mb-3 text-center text-sm text-zinc-500">Write a blog for the site or send Willy a message.</p>
                 <input
                     type="email"
                     placeholder="Email"

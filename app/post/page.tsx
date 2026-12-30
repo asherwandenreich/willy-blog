@@ -21,7 +21,7 @@ async function Page({ searchParams }: PageProps<"/post">) {
     }
 
     return(
-        <main>
+        <main className="page-in">
             <div className="max-w-2xl mx-auto">
                 <h1 className="mt-3 text-4xl font-bold">{initial ? "Edit post" : "New post"}</h1>
                 <PostForm key={initial?.id ?? "new"} postBlog={initial ? updatePost : postBlog} initial={initial} author={session.user.name} />

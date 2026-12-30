@@ -105,8 +105,7 @@ export default function ShoppingList({ items }: { items: ShoppingItem[] }) {
     }
 
     return (<>
-        <h1 className="mt-10 mb-2 text-4xl font-bold">Shopping</h1>
-        <p className="mb-6 text-zinc-500">
+        <p className="mb-2 text-sm text-zinc-500">
             {open.length ? `${open.length} to buy` : "Nothing to buy right now."}
             {total > 0 && <> · <span className="tabular-nums">{formatPrice(total)}</span></>}
         </p>

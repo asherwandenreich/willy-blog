@@ -11,7 +11,7 @@ export default async function FollowBackPage() {
     const session = await getSession();
     if (!isAdmin(session?.user)) redirect("/");
     return (
-        <main className="w-full max-w-2xl mx-auto px-4 pb-14">
+        <main className="page-in w-full max-w-2xl mx-auto px-4 pb-14">
             <FollowBack initialSnapshot={await loadSnapshot()} />
         </main>
     );

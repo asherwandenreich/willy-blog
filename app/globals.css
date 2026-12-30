@@ -182,8 +182,43 @@ body {
   ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) { animation-duration: 0s !important; animation-delay: 0s !important; }
 }
 
+/* Changing page, with the timings of anduril.com: the old page fades out while growing a touch past its size
+   (app/template.tsx), then the new one fades in while growing up to it. The top bar and sidebar stay put.
+   .page-in isn't for pages with fixed scenery (home, /blogs, Backend): while scaled, "fixed" means fixed to the page.
+   Both grow from the middle of the screen; --y is how far down the page it was (components/ProfileFrame.tsx). */
+.page-in { animation: page-in .35s cubic-bezier(.47, 0, .745, .715) backwards; transform-origin: 50% 40svh; }
+.page-out, ::view-transition-old(.page-out) { animation: page-out .35s cubic-bezier(.39, .575, .565, 1) both; transform-origin: 50% calc(var(--y, 0px) + 40svh); }
+@keyframes page-in { from { opacity: 0; transform: scale(.98); } }
+@keyframes page-out { to { opacity: 0; transform: scale(1.02); } }
+body > header { view-transition-name: site-header; }
+.profile-aside { view-transition-name: profile-aside; }
+/* on both pages: no animation at all (the browser would fade them, which looks like a blink). On just one, they do fade */
+::view-transition-old(site-header):not(:only-child), ::view-transition-old(profile-aside):not(:only-child) { display: none; }
+::view-transition-new(site-header):not(:only-child), ::view-transition-new(profile-aside):not(:only-child),
+::view-transition-group(site-header), ::view-transition-group(profile-aside) { animation: none; }
+/* The grey stand-ins only show up if the page is still not here after a moment */
+.wait { animation: wait .3s .8s backwards; }
+@keyframes wait { from { opacity: 0; } }
+/* The same between separate documents: to and from /sat, whose half of this is in app/sat/index.html. The browser keeps
+   the old one on screen until the new one is ready. (Safari and Chrome; elsewhere the page just changes.) */
+@view-transition { navigation: auto; types: document; }
+html:active-view-transition-type(document) {
+  &::view-transition { background: var(--background); }
+  &::view-transition-old(root) { animation: page-out .35s cubic-bezier(.39, .575, .565, 1) both; transform-origin: 50% 40%; }
+  &::view-transition-new(root) { animation: page-in .35s .35s cubic-bezier(.47, 0, .745, .715) both; transform-origin: 50% 40%; }
+  &::view-transition-new(site-header):only-child, &::view-transition-new(profile-aside):only-child { animation: wait .35s .35s both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes page-in { from { opacity: 0; } }
+  @keyframes page-out { to { opacity: 0; } }
+}
+
 /* Profile → Backend: the top bar slides up and the sidebar slides left, then the fullscreen page fades in */
-body > header, .profile-aside { transition: transform .35s ease, opacity .35s ease; }
+body > header, .profile-aside { transition: transform .35s ease, opacity .35s ease, width .5s cubic-bezier(.22, .61, .36, 1); }
+/* While pages change, the browser forgets the mouse is on the sidebar, which would close and reopen it. This has it wait
+   before closing, by when the mouse is found again */
+html:active-view-transition :is(.profile-aside, .profile-aside nav span),
+html:active-view-transition .profile-aside p::before { transition-delay: .6s; }
 html[data-backend] body > header { transform: translateY(-100%); }
 html[data-backend] .profile-aside { transform: translateX(-100%); opacity: 0; }
 @keyframes backend-in { from { opacity: 0; transform: scale(.98); } }

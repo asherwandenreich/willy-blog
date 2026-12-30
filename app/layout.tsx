@@ -1,4 +1,7 @@
 import Nav from "@/components/Nav";
+import ProfileFrame from "@/components/ProfileFrame";
+import { getSession, isAdmin } from "@/lib/auth";
+import { profileTabs } from "@/lib/profileTabs";
 
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -29,7 +32,8 @@ export const metadata: Metadata = {
   description: "Will's blog, projects and calendar",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const session = await getSession();
   return (
     <html
       lang="en" suppressHydrationWarning
@@ -47,7 +51,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     </head>
       <body className="min-h-full flex flex-col">
         <Nav />
-        {children}
+        <ProfileFrame tabs={session && profileTabs(isAdmin(session.user))}>{children}</ProfileFrame>
       </body>
 
     </html>

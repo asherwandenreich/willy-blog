@@ -3,19 +3,41 @@ import { getSession, isAdmin, OWNER_EMAIL } from "@/lib/auth";
 import dbConnect from "@/lib/mongoose";
 import Inbox from "@/lib/InboxModel";
 import SignInForm from "@/components/SignInForm";
-import SignOutButton from "@/components/SignOutButton";
 import PostForm from "@/components/PostForm";
 import MessageForm from "@/components/MessageForm";
-import NameForm from "@/components/NameForm";
-import PasswordForm from "@/components/PasswordForm";
 import ReviewButtons from "@/components/ReviewButtons";
 import ShoppingList, { type ShoppingItem } from "@/components/ShoppingList";
 import ShoppingItemModel from "@/lib/ShoppingModel";
-import ProfileShell, { type ProfileTab } from "@/components/ProfileShell";
+import ProfileHeader from "@/components/ProfileHeader";
+import Post, { DEFAULT_AUTHOR, visible } from "@/lib/PostModel";
+import { profileTab, profileTabs } from "@/lib/profileTabs";
 import Backend from "@/components/Backend";
+import BlogTimeline, { type TimelinePost } from "@/components/BlogTimeline";
+import Section from "@/components/Section";
 import { requestBlog } from "./actions";
 
-const heading = "mt-10 mb-6 text-4xl font-bold";
+// Your own page: you, then your blogs in a timeline
+async function Home({ user, admin }: { user: { name: string; email: string; createdAt: Date }; admin: boolean }) {
+  await dbConnect();
+  // ponytail: posts only record the author's name, so two people with the same name see each other's (public) blogs here.
+  // Save the author's account id on posts if that ever matters. null: posts from before authors were recorded, all Willy's.
+  const names = user.email === OWNER_EMAIL ? [user.name, DEFAULT_AUTHOR, null] : [user.name];
+  const posts = await Post.find({ author: { $in: names }, ...visible(admin) }).sort({ date: -1 }).select("id title date adminOnly").lean<TimelinePost[]>();
+  return (
+    <div className="mx-auto max-w-6xl px-4">
+      <ProfileHeader name={user.name} email={user.email} admin={admin} blogs={posts.length}
+        joined={new Date(user.createdAt).toLocaleDateString("en-US", { month: "short", year: "numeric" })} />
+      <h2 className="border-t border-zinc-200 py-3 text-center text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">Blogs</h2>
+      {posts.length ? (
+        <BlogTimeline posts={posts} />
+      ) : (
+        <p className="py-10 text-center text-sm text-zinc-500">
+          No blogs yet. <Link href={admin ? "/post" : "/profile?tab=contribute"} className="underline underline-offset-4">Write one</Link>
+        </p>
+      )}
+    </div>
+  );
+}
 
 type Request = { _id: unknown; name: string; email: string; title: string; summary?: string; content: string[]; createdAt: Date };
 
@@ -23,25 +45,27 @@ type Request = { _id: unknown; name: string; email: string; title: string; summa
 async function BlogRequests() {
   await dbConnect();
   const requests = (await Inbox.find({ kind: "blog" }).sort({ createdAt: 1 }).lean()) as Request[];
-  return (<>
-    <h1 className={heading}>Blog requests</h1>
-    {requests.length === 0 && <p className="text-zinc-500">Nothing to review right now.</p>}
-    <ul className="flex flex-col gap-4">
-      {requests.map((r) => (
-        <li key={String(r._id)} className="rounded-2xl border border-zinc-200 dark:border-zinc-800 p-5">
-          <h2 className="text-xl font-bold">{r.title}</h2>
-          <p className="mb-3 text-sm text-zinc-500">
-            from {r.name} ({r.email}) · {r.createdAt.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-          </p>
-          {r.summary && <p className="mb-3 italic text-zinc-600 dark:text-zinc-400">{r.summary}</p>}
-          <div className="flex flex-col gap-3 whitespace-pre-wrap leading-relaxed">
-            {r.content.map((p, i) => <p key={i}>{p}</p>)}
-          </div>
-          <ReviewButtons id={String(r._id)} />
-        </li>
-      ))}
-    </ul>
-  </>);
+  return (
+    <Section title="Blog requests" about="Blogs visitors wrote for the site. Publish puts one up under their name.">
+      {requests.length === 0 && <p className="text-zinc-500">Nothing to review right now.</p>}
+      <ul className="flex flex-col gap-4">
+        {requests.map((r) => (
+          <li key={String(r._id)} className="rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800">
+            <p className="mb-4 break-words text-sm leading-snug">
+              {r.name} · {r.createdAt.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+              <span className="block text-zinc-500">{r.email}</span>
+            </p>
+            <h2 className="text-xl">{r.title}</h2>
+            {r.summary && <p className="mt-1 italic text-zinc-600 dark:text-zinc-400">{r.summary}</p>}
+            <div className="mt-3 flex flex-col gap-3 whitespace-pre-wrap leading-relaxed">
+              {r.content.map((p, i) => <p key={i}>{p}</p>)}
+            </div>
+            <ReviewButtons id={String(r._id)} />
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
 }
 
 // Admins: the shopping list (the component sorts it into "to buy" and "checked off")
@@ -60,46 +84,22 @@ export default async function Profile({ searchParams }: PageProps<"/profile">) {
   if (!session) return <main><SignInForm /></main>;
 
   const admin = isAdmin(session.user);
-  // the sidebar's choices; ?tab= picks which one fills the main area. One with an href is a link to its own page instead.
-  // (Hiding the private ones from visitors is just tidiness: each page checks again.)
-  const rustbreeder = { tab: "rustbreeder", label: "Rustbreeder", href: "/rustbreeder" };
-  const tabs: ProfileTab[] = admin ? [
-    { tab: "", label: "Home" }, { tab: "requests", label: "Blog requests" },
-    { tab: "sat", label: "SAT", href: "/sat" }, { tab: "shopping", label: "Shopping" },
-    { tab: "calories", label: "Calories", href: "/calories" }, { tab: "wardrobe", label: "Wardrobe", href: "/wardrobe" },
-    { tab: "instagram", label: "Instagram", href: "/followback" }, rustbreeder, { tab: "backend", label: "Backend" },
-  ] : [{ tab: "", label: "Home" }, { tab: "contribute", label: "Contribute a blog" }, { tab: "message", label: "Send a message" }, rustbreeder];
-  const asked = (await searchParams).tab;
-  const current = tabs.find((t) => t.tab === asked && !t.href)?.tab ?? "";
+  const current = profileTab(profileTabs(admin), (await searchParams).tab);
 
   const shopping = current === "shopping" ? await loadShopping() : [];
 
+  if (current === "backend") return <main><Backend owner={session.user.email === OWNER_EMAIL} /></main>;
   return (
-    <ProfileShell tabs={tabs} current={current}>
-      {current === "" && (<>
-        <h1 className={`${heading} mb-1`}>Welcome, {session.user.name}</h1>
-        <p className="mb-8 text-sm text-zinc-500">{session.user.email}</p>
-        {admin && (
-          <Link href="/plan" className="mb-8 inline-flex items-center gap-2 rounded-full px-5 py-2 border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-950">
-            5-year plan <span aria-hidden>→</span>
-          </Link>
-        )}
-        <NameForm name={session.user.name} />
-        <PasswordForm />
-        <SignOutButton />
-      </>)}
-      {current === "contribute" && (<>
-        <h1 className={heading}>Contribute a blog</h1>
-        <p className="-mt-3 text-zinc-500">Write it here and Willy will look it over before it goes up.</p>
-        <PostForm postBlog={requestBlog} request />
-      </>)}
-      {current === "message" && (<>
-        <h1 className={heading}>Send a message</h1>
-        <MessageForm />
-      </>)}
+    <main key={current} className="page-in flex-1 pb-10">
+      {current === "" && <Home user={session.user} admin={admin} />}
+      {current === "contribute" && (
+        <Section title="Contribute a blog" about="Write it here and Willy will look it over before it goes up.">
+          <PostForm postBlog={requestBlog} request />
+        </Section>
+      )}
+      {current === "message" && <Section title="Send a message" about="It goes straight to Willy."><MessageForm /></Section>}
       {current === "requests" && <BlogRequests />}
-      {current === "shopping" && <ShoppingList items={shopping} />}
-      {current === "backend" && <Backend owner={session.user.email === OWNER_EMAIL} />}
-    </ProfileShell>
+      {current === "shopping" && <Section title="Shopping"><ShoppingList items={shopping} /></Section>}
+    </main>
   );
 }

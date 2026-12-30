@@ -5,6 +5,11 @@
 <base href="/sat-bank/">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Rudimentary Intelligence</title>
+<!-- nothing is drawn until the questions are here and the page is built (#ready, at the very end), so the page you came from stays up till then -->
+<link rel="expect" href="/sat#ready" blocking="render">
+<script src="data/bank.js"></script>
+<script src="data/explain.js"></script>
+<script src="data/desmos.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Noto+Serif:ital,wght@0,400;0,600;1,400&display=swap">
 <style>
@@ -25,6 +30,17 @@ button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #8ea0f0;outline-offset:2px}
 .wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* coming from and going back to willy.work: the same fade and zoom as between its own pages (app/globals.css) */
+@view-transition{navigation:auto;types:document}
+::view-transition{background:var(--page)}
+::view-transition-old(*){animation:sat-out .35s cubic-bezier(.39,.575,.565,1) both}
+::view-transition-old(root){animation-name:sat-out,sat-grow;transform-origin:50% 40%}
+::view-transition-new(root){animation:sat-in .35s .35s cubic-bezier(.47,0,.745,.715) both;transform-origin:50% 40%}
+@keyframes sat-out{to{opacity:0}}
+@keyframes sat-grow{to{transform:scale(1.02)}}
+@keyframes sat-in{from{opacity:0;transform:scale(.98)}}
+@media (prefers-reduced-motion:reduce){@keyframes sat-grow{}@keyframes sat-in{from{opacity:0}}}
 
 /* ---------- home ---------- */
 .hero{background:var(--blue);color:#fff;position:relative;overflow:hidden}
@@ -266,9 +282,6 @@ details.cb .rat{margin-top:8px;color:var(--muted)}
   <div id="calcgrip" title="Drag to resize"></div>
 </div>
 
-<script src="data/bank.js"></script>
-<script src="data/explain.js"></script>
-<script src="data/desmos.js"></script>
 <script>
 "use strict";
 /* ============ data ============ */
@@ -1014,5 +1027,6 @@ document.addEventListener("keydown", e => {
 if (!B) $("#app").innerHTML = `<p style="padding:40px;text-align:center">The question bank file (data/bank.js) didn't load.</p>`;
 else renderHome();
 </script>
+<i id="ready" hidden></i>
 </body>
 </html>

@@ -1,21 +1,15 @@
-import { Bone, CardBones, Lines } from "@/components/Skeleton";
+import { Bone } from "@/components/Skeleton";
 
-// Signed in, the page has a sidebar; signed out, it's the sign-in form. The top bar knows which (data-signed-in,
+// Signed in, it's your profile; signed out, the sign-in form. The top bar knows which (data-signed-in,
 // components/Nav.tsx) and is already on screen, so CSS picks the one that matches.
 export default function Loading() {
   return (
-    <main role="status" aria-label="Loading" className="flex-1 flex flex-col">
-      <div className="w-full max-w-sm mx-auto px-4 [body:has([data-signed-in])_&]:hidden">
-        <Bone className="mt-10 mb-6 h-10 w-40" />
-        <Lines n={3} />
+    <main role="status" aria-label="Loading" className="wait flex-1 px-4">
+      <div className="mx-auto mt-12 flex max-w-sm flex-col gap-3 px-8 py-8 [body:has([data-signed-in])_&]:hidden">
+        <Bone className="mx-auto mb-3 h-9 w-32" /><Bone className="h-11" /><Bone className="h-11" /><Bone className="h-10 rounded-full" />
       </div>
-      <div className="hidden flex-1 flex-col sm:flex-row [body:has([data-signed-in])_&]:flex">
-        <div className="sm:w-56 shrink-0 flex sm:flex-col gap-1 p-3 border-b sm:border-b-0 sm:border-r border-zinc-200 dark:border-zinc-800 overflow-hidden">
-          {[0, 1, 2].map((i) => <Bone key={i} className="h-9 w-28 sm:w-full shrink-0" />)}
-        </div>
-        <div className="flex-1 min-w-0 px-4 sm:px-10 pb-10">
-          <div className="max-w-2xl mx-auto"><Bone className="mt-10 mb-6 h-10 w-72" /><CardBones n={2} /></div>
-        </div>
+      <div className="mx-auto hidden max-w-3xl flex-col items-center gap-3 py-10 [body:has([data-signed-in])_&]:flex">
+        <Bone className="h-9 w-48" /><Bone className="h-5 w-44" /><Bone className="h-5 w-40" /><Bone className="mt-1 h-8 w-64" />
       </div>
     </main>
   );

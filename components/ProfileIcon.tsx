@@ -32,7 +32,7 @@ const PAGE = <path d="M4 2.5h5l3 3v8H4zM9 2.5v3h3" />;
 export default function ProfileIcon({ tab }: { tab: string }) {
     return (
         <svg viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"
-            className="h-4 w-4 shrink-0 opacity-70">
+            className="h-5 w-5 shrink-0">
             {ICONS[tab] ?? PAGE}
         </svg>
     );

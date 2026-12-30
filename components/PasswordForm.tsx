@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import PasswordInput from "./PasswordInput";
+import { btn } from "./Section";
 
 const field = "w-64 max-w-full rounded-lg border border-zinc-200 dark:border-zinc-800 bg-transparent px-3 py-2";
 const EMPTY = { current: "", next: "", again: "" };
@@ -37,7 +38,7 @@ export default function PasswordForm() {
 
     if (!open) return (
         <div className="mb-8 flex flex-wrap items-center gap-3">
-            <button type="button" onClick={toggle} className="rounded-full px-5 py-2 border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-950">
+            <button type="button" onClick={toggle} className={btn}>
                 Change password
             </button>
             {done && <span role="status" className="text-sm text-zinc-500">Password changed.</span>}

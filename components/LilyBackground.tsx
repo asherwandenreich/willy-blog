@@ -35,7 +35,7 @@ function Garden() {
     );
 }
 
-// The home page background, picked in the ⋯ menu: the Lily UI garden, the lily field, or nothing.
+// The home page background, picked in the ☰ menu: the Lily UI garden, the lily field, or nothing.
 // Each one shows the loading screen while it starts up, including when switching between them.
 export default function LilyBackground() {
     const { field, lilyUi } = useUiSettings();

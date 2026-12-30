@@ -6,7 +6,7 @@ import { useUiSettings } from "./uiSettings";
 
 const noop = () => () => {};
 
-// willy.work on the home page: up in the header beside the ⋯ menu, except in the Lily UI,
+// willy.work on the home page: up in the header beside the ☰ menu, except in the Lily UI,
 // where it stays on the page (Lily UI keeps its flowers below it via data-garden-clear).
 export default function HomeTitle() {
     const { lilyUi } = useUiSettings();

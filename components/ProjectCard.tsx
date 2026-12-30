@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { saveProject, type ProjectType } from "@/app/projects/actions";
 import ImagePicker from "./ImagePicker";
 import { discardImage } from "@/app/images/actions";
@@ -15,6 +15,10 @@ export default function ProjectCard({ project, admin }: { project: ProjectType; 
     const [draft, setDraft] = useState(project);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
+    // a link to one project (/projects#key): the cards arrive after the loading screen, too late for the browser to scroll
+    useEffect(() => {
+        if (scrollY < 2 && location.hash === `#${project.key}`) document.getElementById(project.key)?.scrollIntoView();
+    }, [project.key]);
     const setLink = (i: number, change: Partial<ProjectType["links"][number]>) =>
         setDraft({ ...draft, links: draft.links.map((l, j) => (j === i ? { ...l, ...change } : l)) });
 
@@ -31,7 +35,7 @@ export default function ProjectCard({ project, admin }: { project: ProjectType; 
     }
 
     if (!editing) return (
-        <li className="relative overflow-hidden rounded-2xl border border-zinc-200 dark:border-zinc-800">
+        <li id={project.key} className="relative scroll-mt-20 overflow-hidden rounded-2xl border border-zinc-200 dark:border-zinc-800">
             {admin && (
                 <button type="button" className={`absolute right-3 top-3 z-10 border border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-black/60 backdrop-blur ${pill}`}
                     onClick={() => { setDraft(project); setEditing(true); }}>
