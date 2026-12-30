@@ -1,8 +1,9 @@
 import { Schema, deleteModel, model, models } from "mongoose";
 
-// One thing on the admin's shopping list (/profile?tab=shopping)
+// One thing on a shopping list (/profile?tab=shopping)
 const ShoppingItemSchema = new Schema(
     {
+        owner: String, // a friend's account id; none = the site's own (lib/admin.ts)
         text: { type: String, required: true },
         price: Number, // in cents (lib/shopping.ts)
         link: String,

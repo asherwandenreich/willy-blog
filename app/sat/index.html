@@ -503,7 +503,7 @@ function renderHome() {
   app.innerHTML = `
   <header class="hero">${decoPills()}
     <div class="wrap">
-      <a class="back" href="/">← willy.work</a>
+      <a class="back" href="/profile">← Profile</a>
       <div class="brand">Rudimentary Intelligence · SAT practice</div>
       <h1>Your practice plan</h1>
       <p>Built from your June and August 2026 score reports. Sets lean toward your three lowest-scoring areas.</p>
@@ -992,7 +992,7 @@ function finish() {
   const missedHere = rs.filter(r => r[1] === false).map(r => r[0]);
   const app = $("#app"); app.className = "res";
   app.innerHTML = `<header class="hero">${decoPills()}<div class="wrap">
-      <a class="back" href="/">← willy.work</a>
+      <a class="back" href="/profile">← Profile</a>
       <div class="brand">${esc(S.title)} · results</div>
       <h1>Set complete</h1>
       <p>${fmt(S.spent)} spent${S.timed ? ` of ${fmt(S.limit)} allowed` : ""}.</p>

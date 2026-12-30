@@ -81,7 +81,7 @@ export default function Rustbreeder() {
 
             <div className="hud">
                 <section className="left">
-                    <Link href="/" className="back in" style={vars({ "--i": 0 })}>← willy.work</Link>
+                    <Link href="/profile" className="back in" style={vars({ "--i": 0 })}>← Profile</Link>
 
                     <header className="in" style={vars({ "--i": 1 })}>
                         <h1><Mark />Rudimentary Intelligence <span>— Rustbreeder</span></h1>

@@ -17,6 +17,13 @@ export const OWNER_EMAIL = "asherwandenreich@gmail.com";
 export const isAdmin = (user?: { email: string; admin?: boolean | null }) =>
     !!user && (ADMIN_EMAILS.includes(user.email) || user.admin === true);
 
+// What the Users panel can make an account. A friend gets the apps on the profile (SAT, shopping, calories, wardrobe,
+// Instagram) with their own data in them (memberSession in lib/admin.ts), and is a plain user everywhere else.
+export const ROLES = ["user", "friend", "admin"] as const;
+export type Role = (typeof ROLES)[number];
+export const roleOf = (user?: { email: string; admin?: boolean | null; friend?: boolean | null }): Role =>
+    isAdmin(user) ? "admin" : user?.friend === true ? "friend" : "user";
+
 // Display names: trimmed, single-spaced, 1 to NAME_MAX characters. Checked here, where every sign-up and name change
 // lands, so it holds however the name is sent (anyone can call the auth API directly, not just the site's forms).
 function cleanName(name: unknown) {
@@ -33,8 +40,11 @@ async function createAuth() {
         emailAndPassword: { enabled: true },
         // stay signed in on this browser for 30 days, renewed whenever you visit
         session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },
-        // The admin flag. input: false means sign-up and update-user refuse it, so only the server (the Users tab) sets it.
-        user: { additionalFields: { admin: { type: "boolean", defaultValue: false, input: false } } },
+        // The role flags. input: false means sign-up and update-user refuse them, so only the server (the Users tab) sets them.
+        user: { additionalFields: {
+            admin: { type: "boolean", defaultValue: false, input: false },
+            friend: { type: "boolean", defaultValue: false, input: false },
+        } },
         // ADMIN_EMAILS are admin by email and emails aren't verified, so nobody may sign up with one of them:
         // otherwise whoever registers it first becomes an admin. Other admins are given the flag on the Users tab.
         databaseHooks: {

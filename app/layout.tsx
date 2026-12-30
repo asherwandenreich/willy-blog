@@ -1,6 +1,6 @@
 import Nav from "@/components/Nav";
 import ProfileFrame from "@/components/ProfileFrame";
-import { getSession, isAdmin } from "@/lib/auth";
+import { getSession, roleOf } from "@/lib/auth";
 import { profileTabs } from "@/lib/profileTabs";
 
 import type { Metadata } from "next";
@@ -19,7 +19,7 @@ const geistMono = Geist_Mono({
 });
 
 // Manjusaka, Willy's own flared serif. It only has one weight, so it claims them all: otherwise browsers fake a
-// bold by smearing it. Mini apps with their own look (Wardrobe, SAT) set their own fonts.
+// bold by smearing it. SAT, a page of its own, sets its own fonts.
 const manjusaka = localFont({
   src: "./fonts/Manjusaka.woff2",
   weight: "100 900",
@@ -51,7 +51,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     </head>
       <body className="min-h-full flex flex-col">
         <Nav />
-        <ProfileFrame tabs={session && profileTabs(isAdmin(session.user))}>{children}</ProfileFrame>
+        <ProfileFrame tabs={session && profileTabs(roleOf(session.user))}>{children}</ProfileFrame>
       </body>
 
     </html>

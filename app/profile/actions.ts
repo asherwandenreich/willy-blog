@@ -2,10 +2,16 @@
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { initAuth, isAdmin, ADMIN_EMAILS, OWNER_EMAIL } from "@/lib/auth";
+import { initAuth, isAdmin, ADMIN_EMAILS, OWNER_EMAIL, ROLES, type Role } from "@/lib/auth";
 import dbConnect from "@/lib/mongoose";
 import Inbox from "@/lib/InboxModel";
 import Post from "@/lib/PostModel";
+import FoodEntry from "@/lib/CalorieModel";
+import FollowSnapshot from "@/lib/FollowSnapshotModel";
+import Image from "@/lib/ImageModel";
+import ShoppingItem from "@/lib/ShoppingModel";
+import SupplementDay from "@/lib/SupplementDayModel";
+import WardrobeItem from "@/lib/WardrobeModel";
 import { SUMMARY_MAX } from "@/lib/names";
 
 const MAX = 20000; // characters per text, so nobody can fill the database with one request
@@ -69,15 +75,23 @@ async function target(userId: string, { anyAdmin = false } = {}) {
     return { ctx, user };
 }
 
-export async function setAdmin(userId: string, value: boolean) {
+// A friend made a plain user keeps what they saved, and finds it again if they're a friend later
+export async function setRole(userId: string, role: Role) {
     const { ctx, user } = await target(userId);
-    await ctx.internalAdapter.updateUser(user.id, { admin: value === true });
+    if (!ROLES.includes(role)) throw new Error("Unknown role");
+    await ctx.internalAdapter.updateUser(user.id, { admin: role === "admin", friend: role === "friend" });
     revalidatePath("/profile");
 }
 
-// Deletes the account, its sign-ins and its password. Blogs and messages it sent stay.
+// Deletes the account, its sign-ins and its password, and what it saved in the friends' apps, which nobody else can reach.
+// Blogs and messages it sent stay.
 export async function deleteUser(userId: string) {
     const { ctx, user } = await target(userId);
+    const owner = String(user.id), db = (await dbConnect()).connection.db!;
+    await Promise.all([
+        ...[FoodEntry, SupplementDay, ShoppingItem, WardrobeItem, Image, FollowSnapshot].map((m) => m.deleteMany({ owner })),
+        db.collection<{ _id: string }>("satprogress").deleteOne({ _id: owner }),
+    ]);
     await ctx.internalAdapter.deleteUser(user.id);
     revalidatePath("/profile");
 }

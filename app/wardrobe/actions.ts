@@ -1,7 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
-import { initAuth, isAdmin } from "@/lib/auth";
+import { memberSession } from "@/lib/admin";
 import dbConnect from "@/lib/mongoose";
 import WardrobeItem, { CATEGORIES } from "@/lib/WardrobeModel";
 import { isImageId as isId, deleteUnusedImage } from "@/lib/ImageModel";
@@ -22,27 +21,23 @@ const toItem = (d: Doc): Item => ({
 });
 const text = (s: unknown, max: number) => (typeof s === "string" ? s.slice(0, max).trim() : "");
 
-const dropPhotos = (d: Doc) => Promise.all([deleteUnusedImage(d.image), deleteUnusedImage(d.back)]);
+const dropPhotos = (d: Doc, owner: string | null) => Promise.all([deleteUnusedImage(d.image, owner), deleteUnusedImage(d.back, owner)]);
 
-async function adminSession() {
-    const session = await (await initAuth()).api.getSession({ headers: await headers() });
-    return isAdmin(session?.user) ? session : null;
-}
-
-// The whole wardrobe and who's signed in, or null when the visitor isn't an admin. The page calls it on load,
+// The visitor's whole wardrobe (admins share Willy's, a friend has their own) and who's signed in, or null for anyone else. The page calls it on load,
 // and the login screen calls it right after signing in. Returns null rather than throwing: in production
 // Next hides a server action's error message from the browser.
 export async function loadWardrobe(): Promise<{ operator: string; email: string; items: Item[] } | null> {
-    const session = await adminSession();
-    if (!session) return null;
+    const member = await memberSession();
+    if (!member) return null;
     await dbConnect();
-    const docs = await WardrobeItem.find().sort({ createdAt: -1 }).lean<Doc[]>();
-    return { operator: session.user.name || session.user.email, email: session.user.email, items: docs.map(toItem) };
+    const docs = await WardrobeItem.find({ owner: member.owner }).sort({ createdAt: -1 }).lean<Doc[]>();
+    return { operator: member.user.name || member.user.email, email: member.user.email, items: docs.map(toItem) };
 }
 
 // Add an item (no id) or update one (with its id). Returns it as saved.
 export async function saveItem(input: ItemInput): Promise<Item> {
-    if (!(await adminSession())) throw new Error("Unauthorized");
+    const member = await memberSession();
+    if (!member) throw new Error("Unauthorized");
     const name = text(input?.name, 60);
     if (!name) throw new Error("An item needs a name");
     const fields = {
@@ -59,22 +54,23 @@ export async function saveItem(input: ItemInput): Promise<Item> {
     await dbConnect();
     if (input.id !== undefined) {
         if (!isId(input.id)) throw new Error("Not found");
-        const old = await WardrobeItem.findByIdAndUpdate(input.id, fields).lean<Doc>();
+        const old = await WardrobeItem.findOneAndUpdate({ _id: input.id, owner: member.owner }, fields).lean<Doc>();
         if (!old) throw new Error("Not found");
-        await dropPhotos(old); // whichever it no longer uses
+        await dropPhotos(old, member.owner); // whichever it no longer uses
         return toItem({ ...old, ...fields });
     }
     // ponytail: next number is the highest + 1; two adds in the same instant would clash on the unique index
-    // and the second fails (single admin, so retry-on-conflict isn't worth it yet)
+    // and the second fails (a handful of people, so retry-on-conflict isn't worth it yet)
     const last = await WardrobeItem.findOne().sort({ seq: -1 }).select("seq").lean<{ seq: number }>();
-    const doc = await WardrobeItem.create({ ...fields, seq: (last?.seq ?? 0) + 1 });
+    const doc = await WardrobeItem.create({ ...fields, owner: member.owner ?? undefined, seq: (last?.seq ?? 0) + 1 });
     return toItem(doc.toObject() as Doc);
 }
 
 export async function deleteItem(id: string) {
-    if (!(await adminSession())) throw new Error("Unauthorized");
+    const member = await memberSession();
+    if (!member) throw new Error("Unauthorized");
     if (!isId(id)) return;
     await dbConnect();
-    const old = await WardrobeItem.findByIdAndDelete(id).lean<Doc>();
-    if (old) await dropPhotos(old);
+    const old = await WardrobeItem.findOneAndDelete({ _id: id, owner: member.owner }).lean<Doc>();
+    if (old) await dropPhotos(old, member.owner);
 }

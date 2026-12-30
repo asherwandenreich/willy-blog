@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getSession, isAdmin, OWNER_EMAIL } from "@/lib/auth";
+import { getSession, roleOf, OWNER_EMAIL } from "@/lib/auth";
 import dbConnect from "@/lib/mongoose";
 import Inbox from "@/lib/InboxModel";
 import SignInForm from "@/components/SignInForm";
@@ -68,11 +68,11 @@ async function BlogRequests() {
   );
 }
 
-// Admins: the shopping list (the component sorts it into "to buy" and "checked off")
-async function loadShopping(): Promise<ShoppingItem[]> {
+// Admins and friends: their shopping list (the component sorts it into "to buy" and "checked off")
+async function loadShopping(owner: string | null): Promise<ShoppingItem[]> {
   await dbConnect();
   type Doc = { _id: unknown; text: string; price?: number; link?: string; done?: boolean; createdAt: Date; doneAt?: Date };
-  const docs = (await ShoppingItemModel.find().lean()) as unknown as Doc[];
+  const docs = (await ShoppingItemModel.find({ owner }).lean()) as unknown as Doc[];
   return docs.map((i) => ({
     id: String(i._id), text: i.text, price: i.price ?? undefined, link: i.link || undefined,
     done: Boolean(i.done), createdAt: i.createdAt.getTime(), doneAt: i.doneAt?.getTime(),
@@ -83,10 +83,10 @@ export default async function Profile({ searchParams }: PageProps<"/profile">) {
   const session = await getSession();
   if (!session) return <main><SignInForm /></main>;
 
-  const admin = isAdmin(session.user);
-  const current = profileTab(profileTabs(admin), (await searchParams).tab);
+  const role = roleOf(session.user), admin = role === "admin";
+  const current = profileTab(profileTabs(role), (await searchParams).tab);
 
-  const shopping = current === "shopping" ? await loadShopping() : [];
+  const shopping = current === "shopping" ? await loadShopping(admin ? null : session.user.id) : [];
 
   if (current === "backend") return <main><Backend owner={session.user.email === OWNER_EMAIL} /></main>;
   return (

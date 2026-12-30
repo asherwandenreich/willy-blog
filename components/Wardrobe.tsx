@@ -8,7 +8,7 @@ import { discardImage } from "@/app/images/actions";
 import { shrinkAndUpload } from "./ImagePicker";
 
 // Rudimentary Intelligence, the wardrobe on /wardrobe. Boot screen, then the login (the site's own accounts;
-// only admins get in), then the inventory. Styles are in app/wardrobe/wardrobe.css.
+// only admins and friends get in), then the inventory. Styles are in app/wardrobe/wardrobe.css.
 
 type Screen = "boot" | "login" | "app";
 type Line = { t: string; text: string; state: "pend" | "ok" | "fail" };
@@ -248,7 +248,7 @@ const Split = ({ text, delay = 0 }: { text: string; delay?: number }) => (
     <>{[...text].map((c, i) => <span key={i} className="ch"><span style={{ animationDelay: `${delay + i * 40}ms` }}>{c === " " ? " " : c}</span></span>)}</>
 );
 // A quiet way back for anyone who opened this by mistake: a third line under the boot and login corner labels
-const Back = () => <Link href="/" className="back"><span aria-hidden>←</span> willy.work</Link>;
+const Back = () => <Link href="/profile" className="back"><span aria-hidden>←</span> Profile</Link>;
 const Brackets = () => <><i className="br a" /><i className="br b" /><i className="br c" /><i className="br d" /></>;
 const NoImg = ({ title = "No image" }: { title?: string }) => <div className="noimg mono"><b>{title}</b><span>ERR 404 — IMG_NULL</span></div>;
 // An item's photo (a cutout with no background, ideally), or the placeholder until it has one
@@ -268,7 +268,7 @@ const PlusIcon = () => <svg viewBox="0 0 16 16" aria-hidden><path d="M8 2v12M2 8
 
 /* ---------- the app ---------- */
 
-export default function Wardrobe({ className, initial }: { className: string; initial: { operator: string; email: string; items: Item[] } | null }) {
+export default function Wardrobe({ initial }: { initial: { operator: string; email: string; items: Item[] } | null }) {
     // render nothing on the server: the boot sequence, clock and canvas only make sense in the browser
     const mounted = useSyncExternalStore(noop, () => true, () => false);
     const clock = useClock();
@@ -284,7 +284,7 @@ export default function Wardrobe({ className, initial }: { className: string; in
     const [autoTyping, setAutoTyping] = useState(false);
     const [pressed, setPressed] = useState(false);
     const passRef = useRef<HTMLInputElement>(null);
-    const hasSession = useRef(!!initial); // an admin was already signed in when the page loaded
+    const hasSession = useRef(!!initial); // someone allowed in was already signed in when the page loaded
     const [items, setItems] = useState<Item[]>(initial?.items ?? []);
 
     // boot
@@ -572,7 +572,7 @@ export default function Wardrobe({ className, initial }: { className: string; in
         return () => removeEventListener("keydown", h);
     }, []);
 
-    if (!mounted) return <div className={`ri ${className}`} />;
+    if (!mounted) return <div className="ri" />;
 
     const scr = (name: Screen) => cls("screen", name, screen === name && "active", leaving === name && "out");
     const onCardKey = (item: Item) => (e: React.KeyboardEvent) => {
@@ -580,7 +580,7 @@ export default function Wardrobe({ className, initial }: { className: string; in
     };
 
     return (
-        <div className={`ri ${className}`} data-stage={screen ?? leaving ?? "boot"}>
+        <div className="ri" data-stage={screen ?? leaving ?? "boot"}>
             {/* the login's plus grid sits under the stream (lined up with the login's left panel) so the light passes over it;
                 keyed so its ripple replays each time the login appears */}
             <div className="underlay" aria-hidden><div className="plane-cell"><Plane key={loginRun} /></div></div>
@@ -626,7 +626,7 @@ export default function Wardrobe({ className, initial }: { className: string; in
                 <div className="lg-left">
                     <div className="corner tl mono"><span className="sq" />&nbsp; Rudimentary Intelligence<br />Auth gate<br /><Back /></div>
                     <div className="corner tr mono">{clock.time} Local</div>
-                    <div className="corner bl mono">Uplink <b>willy.work</b><br />Clearance <b>Admin</b></div>
+                    <div className="corner bl mono">Uplink <b>willy.work</b><br />Clearance <b>Friend</b></div>
                 </div>
                 <div className="lg-brand" aria-hidden>
                     <div>{[0, 1, 2, 3].map((k) => <Fragment key={k}>RUDIMENTARY <span>INTELLIGENCE</span> </Fragment>)}</div>
@@ -635,7 +635,7 @@ export default function Wardrobe({ className, initial }: { className: string; in
                     <form className="lg-form" onSubmit={(e) => { e.preventDefault(); authenticate({ email: email.trim(), password }); }}>
                         <span className="mono dim" data-in style={vars({ "--i": 3 })}>[Auth] — Operator access</span>
                         <h1 className="hero" aria-label="Access"><Split key={loginRun} text="Access" delay={350} /></h1>
-                        <p className="lg-p" data-in style={vars({ "--i": 5 })}>Sign in with your willy.work admin account.</p>
+                        <p className="lg-p" data-in style={vars({ "--i": 5 })}>Sign in with your willy.work account.</p>
                         <label className="uf" data-in style={vars({ "--i": 6 })}>
                             <span>01 — Operator</span>
                             <input ref={emailRef} readOnly={autoTyping} type="email" required autoComplete="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -646,7 +646,7 @@ export default function Wardrobe({ className, initial }: { className: string; in
                         </label>
                         {authError && <p className="lg-err mono" role="alert">{"// "}{authError}</p>}
                         <button className={cls("btn solid", pressed && "pressed")} type="submit" disabled={verifying || autoTyping} data-in style={vars({ "--i": 8 })}><span>Authenticate</span><Arrow /></button>
-                        <p className="mono dim" data-in style={vars({ "--i": 9 })}>{"// "}Admins only — same login as willy.work</p>
+                        <p className="mono dim" data-in style={vars({ "--i": 9 })}>{"// "}Admins and friends only — same login as willy.work</p>
                     </form>
                     <div className="verify" aria-live="polite">
                         <span className="mono dim">[Verification]</span>
@@ -675,7 +675,7 @@ export default function Wardrobe({ className, initial }: { className: string; in
             {/* ============ inventory ============ */}
             <section className={scr("app")} aria-label="Wardrobe">
                 <aside className="side">
-                    <div className="wordmark"><span className="sq" /><span>RUDIMENTARY<br />INTELLIGENCE</span></div>
+                    <div className="wordmark"><span className="sq" /><span>RUDIMENTARY <br />INTELLIGENCE</span></div>
                     <span className="mono dim side-h">[Index]</span>
                     <nav className="nav" aria-label="Categories">
                         {navRows.map((r, i) => (
@@ -687,7 +687,7 @@ export default function Wardrobe({ className, initial }: { className: string; in
                     <div className="side-foot mono dim">
                         <span className="hide-sm">Operator <b>{operator}</b></span>
                         <span className="hide-sm">{clock.time}</span>
-                        <Link className="link" href="/">← willy.work</Link>
+                        <Link className="link" href="/profile">← Profile</Link>
                         <button type="button" className="link" onClick={signOut}>Sign out</button>
                     </div>
                 </aside>

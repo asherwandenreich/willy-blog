@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { FreeTierClient, GetAccountPlanStateCommand, GetFreeTierUsageCommand } from "@aws-sdk/client-freetier";
 import dbConnect from "@/lib/mongoose";
-import { ADMIN_EMAILS } from "@/lib/auth";
+import { ADMIN_EMAILS, roleOf } from "@/lib/auth";
 import { BackendShell, Ready, Terminal } from "./BackendLink";
 import VisitsChart from "./VisitsChart";
 import UserButtons from "./UserButtons";
@@ -159,24 +159,24 @@ async function Dashboard() {
   </>);
 }
 
-// Every account, oldest first. Willy (owner) gets every button, other admins just "Set password" on accounts that aren't
+// Every account, oldest first. Willy (owner) gets the role dropdown and every button, other admins just "Set password" on accounts that aren't
 // admins. The ADMIN_EMAILS have none, so nobody can lock him out.
 async function Users({ owner }: { owner: boolean }) {
   const db = (await dbConnect()).connection.db!;
-  type Doc = { _id: unknown; name: string; email: string; createdAt: Date; admin?: boolean };
-  const users = await db.collection<Doc>("user").find({}, { projection: { name: 1, email: 1, createdAt: 1, admin: 1 } }).sort({ createdAt: 1 }).toArray();
+  type Doc = { _id: unknown; name: string; email: string; createdAt: Date; admin?: boolean; friend?: boolean };
+  const users = await db.collection<Doc>("user").find({}, { projection: { name: 1, email: 1, createdAt: 1, admin: 1, friend: 1 } }).sort({ createdAt: 1 }).toArray();
   return (
     <Panel title="Users" sub={`${users.length} accounts · oldest first`} d={0.65}>
       <ul className="flex flex-col divide-y divide-(--bk-line) text-[13px]">
         {users.map((u) => {
-          const fixed = ADMIN_EMAILS.includes(u.email);
+          const fixed = ADMIN_EMAILS.includes(u.email), role = roleOf(u);
           return (
             <li key={String(u._id)} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2">
               <span className="min-w-60 flex-1 wrap-anywhere">
-                {u.name}{(fixed || u.admin) && <span className="ml-2 text-(--bk-accent)">admin</span>}
+                {u.name}{(fixed || !owner) && role !== "user" && <span className="ml-2 text-(--bk-accent)">{role}</span>}
                 <span className="block text-(--bk-mute)">{u.email} · joined {u.createdAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
               </span>
-              {fixed ? <span className="text-(--bk-mute)">always admin</span> : (owner || !u.admin) && <UserButtons id={String(u._id)} name={u.name} admin={u.admin === true} owner={owner} />}
+              {fixed ? <span className="text-(--bk-mute)">always admin</span> : (owner || role !== "admin") && <UserButtons id={String(u._id)} name={u.name} role={role} owner={owner} />}
             </li>
           );
         })}

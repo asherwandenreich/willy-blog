@@ -16,7 +16,7 @@ const items = mongoose.connection.collection("wardrobeitems"), images = mongoose
 // check and shrink everything before writing anything, so one bad entry can't leave half a load behind
 const ready = [];
 for (const e of entries) {
-  const old = e.code ? await items.findOne({ seq: Number(e.code.split("-")[2]) }) : null;
+  const old = e.code ? await items.findOne({ seq: Number(e.code.split("-")[2]), owner: null }) : null;
   if (e.code && !old) throw new Error(`${e.code} doesn't exist`);
   if (old?.image) throw new Error(`${e.code} already has a photo, change it on the site`);
   if (!e.code && (!e.name?.trim() || !CATEGORIES.includes(e.cat))) throw new Error(`${e.photo} needs a name and a category (${CATEGORIES})`);

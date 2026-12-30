@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { NavPreview } from "@/app/api/nav/route";
+import type { Role } from "@/lib/auth";
 import { setUiSetting } from "./uiSettings";
 import UiMenu from "./UiMenu";
 import { Lines } from "./Skeleton";
@@ -28,8 +29,8 @@ const PAGES: Item[] = [
     { href: "/rustbreeder", label: "Rustbreeder" }, { href: "/profile", label: "Profile" },
 ];
 // just tidiness: each of these pages checks for itself
-const ADMIN_PAGES: Item[] = [
-    { href: "/post", label: "Write a post" }, { href: "/wardrobe", label: "Wardrobe" }, { href: "/calories", label: "Calories" },
+const APPS: Item[] = [
+    { href: "/wardrobe", label: "Wardrobe" }, { href: "/calories", label: "Calories" },
     { href: "/followback", label: "Instagram" }, { href: "/sat", label: "SAT", reload: true },
 ];
 
@@ -72,7 +73,7 @@ function Panel({ title, about, children }: { title: string; about: string; child
 // The top bar: the ☰ button and the links. Hovering ☰, Home, Blogs or Projects (or tabbing to a link) rolls the bar
 // down over the page to show what's inside. The links' panels are all one height, so moving between them only fades the words.
 // Touch screens have no hover: there, tapping a link just goes to the page, and tapping ☰ opens its panel.
-export default function NavBar({ admin }: { admin: boolean }) {
+export default function NavBar({ role }: { role: Role }) {
     const path = usePathname();
     const [open, setOpen] = useState("");
     const [used, setUsed] = useState(false); // the lists wait for a first visit to the bar, so pages don't prefetch their links
@@ -103,7 +104,8 @@ export default function NavBar({ admin }: { admin: boolean }) {
     const panels: Record<string, { about: string; columns: { title: string; items?: Item[] }[] }> = {
         "/": {
             about: "Spider lilies, and the way to everything else on the site.",
-            columns: [{ title: "Scenes", items: SCENES }, { title: "Explore", items: PAGES }, ...(admin ? [{ title: "Admin", items: ADMIN_PAGES }] : [])],
+            columns: [{ title: "Scenes", items: SCENES }, { title: "Explore", items: PAGES }, 
+                ...(role === "admin" ? [{ title: "Admin", items: [{ href: "/post", label: "Write a post" }, ...APPS] }] : role === "friend" ? [{ title: "Apps", items: APPS }] : [])],
         },
         "/blogs": {
             about: "Posts along the river, newest first.",

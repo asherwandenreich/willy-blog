@@ -92,7 +92,7 @@ for f in $(aws lambda list-functions --profile willy --query "Functions[?starts_
 then CloudFront console → the distribution → **Enable**. `sst deploy` doesn't undo either step.
 
 **SAT data on AWS.** `public/sat-bank` is served from S3, so CloudFront only gives it to browsers holding the `sat`
-cookie that `/sat` hands to admins (`lib/satToken.ts`). Locally (`npm run dev`) it isn't gated.
+cookie that `/sat` hands to admins and friends (`lib/satToken.ts`). Locally (`npm run dev`) it isn't gated.
 
 Don't give a `public/` folder the same name as a page: on AWS, a path whose first part matches a `public/` folder is
 served from S3, so `public/sat` would hide `/sat` (that's why the SAT data is in `public/sat-bank`).

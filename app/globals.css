@@ -121,6 +121,9 @@
     --chart-segment-line: oklch(1 0 0 / 0.25);
   }
 
+/* no rubber-band bounce: pulling past the top or bottom would slide the page away and show what's behind it */
+html { overscroll-behavior-y: none; }
+
 body {
   background: var(--background);
   color: var(--foreground);

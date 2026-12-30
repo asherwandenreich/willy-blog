@@ -4,10 +4,12 @@
 .ri {
   --bg: #050505; --g: #c8fa1e; --text: #ecece8; --mute: #a8a8a2; --dim: #85857e; --err: #ff6b5e;
   --line: rgba(236,236,232,.1); --line2: rgba(236,236,232,.24);
-  --sans: var(--ri-sans), system-ui, sans-serif; --mono: var(--ri-mono), ui-monospace, monospace;
+  --font: var(--font-manjusaka), Georgia, serif;
+  /* the Avarice snowflake (its app icon's mark), used wherever a small green marker goes */
+  --flake: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='4 -52 236 236'%3E%3Cpath d='M122.00 66.00L76.75 84.38L45.63 142.37L103.62 111.25ZM122.00 66.00L83.45 36.00L17.68 38.05L73.62 72.71ZM122.00 66.00L128.71 17.62L94.05 -38.32L92.00 27.45ZM122.00 66.00L167.25 47.62L198.37 -10.37L140.38 20.75ZM122.00 66.00L160.55 96.00L226.32 93.95L170.38 59.29ZM122.00 66.00L115.29 114.38L149.95 170.32L152.00 104.55ZM122.00 66.00L51.01 -7.26L46.62 -17.01L36.44 -19.56L38.99 -9.38L48.74 -4.99ZM122.00 66.00L149.95 -32.11L156.20 -40.79L153.32 -50.88L145.77 -43.58L146.85 -32.94ZM122.00 66.00L220.94 41.15L231.58 42.23L238.88 34.68L228.79 31.80L220.11 38.05ZM122.00 66.00L180.97 127.24L185.36 136.99L195.54 139.54L192.99 129.36L183.24 124.97ZM122.00 66.00L99.49 143.83L93.23 152.50L96.12 162.59L103.66 155.30L102.58 144.65ZM122.00 66.00L43.35 85.42L32.70 84.34L25.41 91.88L35.50 94.77L44.17 88.51Z'/%3E%3C/svg%3E") center/contain no-repeat;
   --ease: cubic-bezier(.16,1,.3,1);
   position: fixed; inset: 0; z-index: 100; overflow: hidden;
-  background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; line-height: normal;
+  background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; line-height: normal;
   -webkit-font-smoothing: antialiased;
 
   & ::selection { background: var(--g); color: #050505 }
@@ -16,9 +18,9 @@
   & :focus-visible { outline: 1px solid var(--g); outline-offset: 3px }
   & input:-webkit-autofill { -webkit-text-fill-color: var(--text); transition: background-color 99999s }
 
-  & .mono { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase }
+  & .mono { font-family: var(--font); font-size: 11px; letter-spacing: .08em; text-transform: uppercase }
   & .dim { color: var(--dim) }
-  & .sq { display: inline-block; width: 7px; height: 7px; background: var(--g); flex: none }
+  & .sq { display: inline-block; width: 16px; height: 16px; background: var(--g); mask: var(--flake); flex: none; vertical-align: -4px }
 
   /* ---------- layers ---------- */
   & .stream { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 1.6s ease }
@@ -43,13 +45,13 @@
   & .boot::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 55% 45% at center, rgba(5,5,5,.9), rgba(5,5,5,.5) 60%, transparent 85%); pointer-events: none }
   & .boot-wrap { position: relative; display: flex; flex-direction: column; color: var(--g); max-width: 92vw }
   & .boot-meta { display: flex; align-items: flex-start; gap: clamp(20px,5vw,60px); margin-bottom: 18px; opacity: 0; animation: ri-rise .9s .2s var(--ease) forwards }
-  & .bm-l { font-stretch: 125%; font-weight: 700; font-size: clamp(18px,2.4vw,32px); line-height: 1; border-left: 2px solid var(--g); padding-left: 10px }
-  & .bm-r { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; line-height: 1.55 }
-  & .display { font-family: var(--sans); font-stretch: 125%; font-weight: 800; line-height: .88; letter-spacing: -.005em; font-size: clamp(32px,8.6vw,150px); text-transform: uppercase }
+  & .bm-l { font-weight: 700; font-size: clamp(18px,2.4vw,32px); line-height: 1; border-left: 2px solid var(--g); padding-left: 10px }
+  & .bm-r { font-family: var(--font); font-size: 12px; letter-spacing: .06em; line-height: 1.55 }
+  & .display { font-family: var(--font); font-weight: 800; line-height: .88; letter-spacing: -.005em; font-size: clamp(32px,8.6vw,150px); text-transform: uppercase }
   & .display .line { display: block; position: relative; min-height: .88em }
   & .display .line::after { content: attr(data-text); position: absolute; inset: 0; color: var(--text); animation: ri-slice 4.5s infinite steps(1); pointer-events: none }
   & .display .line + .line::after { animation-duration: 5.7s }
-  & .boot-log { display: flex; justify-content: space-between; gap: 32px; margin-top: 26px; font-family: var(--mono); font-size: clamp(11px,1.1vw,13px); letter-spacing: .06em; line-height: 1.8; text-transform: uppercase }
+  & .boot-log { display: flex; justify-content: space-between; gap: 32px; margin-top: 26px; font-family: var(--font); font-size: clamp(11px,1.1vw,13px); letter-spacing: .06em; line-height: 1.8; text-transform: uppercase }
   & .boot-log > div > div { opacity: 0; animation: ri-rise .7s var(--ease) forwards }
   & .dbar { display: inline-block; position: relative; overflow: hidden; width: clamp(120px,18vw,240px); height: 10px; vertical-align: -1px; margin: 0 4px; background: repeating-conic-gradient(var(--g) 0 25%, transparent 0 50%) 0 0/2px 2px }
   & .dbar::before { content: ""; position: absolute; inset: 0; background: var(--bg); opacity: .75 }
@@ -82,10 +84,10 @@
   & .plane .plus.g { animation: ri-fadein .8s var(--ease) forwards, ri-turn var(--turn, 6s) var(--ease) infinite; animation-delay: var(--dl), calc(var(--dl) + .8s) }
 
   /* ---------- shared ---------- */
-  & .wordmark { display: flex; align-items: center; gap: 10px; font-stretch: 125%; font-weight: 700; font-size: 13px; letter-spacing: .02em; white-space: nowrap }
+  & .wordmark { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 13px; letter-spacing: .02em; white-space: nowrap }
   & .uf { display: flex; flex-direction: column; gap: 6px; position: relative; min-width: 0 }
-  & .uf > span { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); transition: color .3s }
-  & .uf input, & .uf select, & .uf textarea { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line2); border-radius: 0; padding: 10px 0 11px; font-family: var(--sans); font-size: 18px; color: var(--text); outline: 0; resize: vertical }
+  & .uf > span { font-family: var(--font); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); transition: color .3s }
+  & .uf input, & .uf select, & .uf textarea { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line2); border-radius: 0; padding: 10px 0 11px; font-family: var(--font); font-size: 18px; color: var(--text); outline: 0; resize: vertical }
   & .uf::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--g); transform: scaleX(0); transform-origin: left; transition: transform .6s var(--ease) }
   & .uf:focus-within::after { transform: scaleX(1) }
   & .uf:focus-within > span { color: var(--g) }
@@ -95,7 +97,7 @@
   & .uf input[type=color] { height: 40px; padding: 6px 0; cursor: pointer }
   & input[type=color]::-webkit-color-swatch-wrapper { padding: 0 }
   & input[type=color]::-webkit-color-swatch { border: 0; border-radius: 0 }
-  & .btn { position: relative; overflow: hidden; isolation: isolate; display: inline-flex; align-items: center; justify-content: space-between; gap: 18px; background: none; border: 1px solid var(--line2); color: var(--text); padding: 14px 18px; font-family: var(--sans); font-weight: 500; font-size: 14px; cursor: pointer; white-space: nowrap; transition: color .4s, border-color .4s }
+  & .btn { position: relative; overflow: hidden; isolation: isolate; display: inline-flex; align-items: center; justify-content: space-between; gap: 18px; background: none; border: 1px solid var(--line2); color: var(--text); padding: 14px 18px; font-family: var(--font); font-weight: 500; font-size: 14px; cursor: pointer; white-space: nowrap; transition: color .4s, border-color .4s }
   & .btn::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--g); transform: scaleX(0); transform-origin: right; transition: transform .55s var(--ease) }
   & .btn:hover { color: #050505; border-color: var(--g) }
   & .btn:hover::before, & .btn.pressed::before { transform: scaleX(1); transform-origin: left }
@@ -108,14 +110,14 @@
   & .btn.armed { color: #050505; border-color: var(--text) }
   & .btn.armed::before { background: var(--text); transform: scaleX(1) }
   & .btn:disabled { opacity: .5; cursor: wait }
-  & .link { background: none; border: 0; color: var(--mute); font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; text-decoration: none; transition: color .3s }
+  & .link { background: none; border: 0; color: var(--mute); font-family: var(--font); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; text-decoration: none; transition: color .3s }
   & .link:hover { color: var(--g) }
   /* boot/login: "← willy.work" as a line of the top-left corner label, styled like it */
   & .back { display: inline-flex; gap: 6px; color: inherit; text-decoration: none; transition: color .3s }
   & .back span { display: inline-block; transition: transform .4s var(--ease) }
   & .back:hover { color: var(--g) }
   & .back:hover span { transform: translateX(-4px) }
-  & .hero { font-family: var(--sans); font-weight: 500; letter-spacing: -.045em; line-height: .86; color: var(--text) }
+  & .hero { font-family: var(--font); font-weight: 500; letter-spacing: -.045em; line-height: .86; color: var(--text) }
 
   /* ---------- login (split) ---------- */
   & .login.active, & .login.out { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(380px,1fr) }
@@ -125,7 +127,7 @@
   &[data-stage=login] .underlay { opacity: 1 }
   & .plane-cell { position: relative; overflow: hidden; container-type: size; background: radial-gradient(rgba(236,236,232,.06) 1px, transparent 1.2px) 0 0/24px 24px }
   & .lg-brand { position: relative; overflow: hidden; width: clamp(64px,9vh,110px); border-left: 1px solid var(--line); border-right: 1px solid var(--line); background: #060606; animation: ri-rise .8s .15s var(--ease) both }
-  & .lg-brand div { writing-mode: vertical-rl; white-space: nowrap; font-stretch: 125%; font-weight: 800; font-size: clamp(46px,7.6vh,92px); line-height: 1; color: var(--text); padding-top: 12px; animation: ri-vscroll 40s linear infinite }
+  & .lg-brand div { writing-mode: vertical-rl; white-space: nowrap; font-weight: 800; font-size: clamp(46px,7.6vh,92px); line-height: 1; color: var(--text); padding-top: 12px; animation: ri-vscroll 40s linear infinite }
   & .lg-brand span { color: var(--g) }
   & .lg-right { position: relative; display: grid; place-items: center; padding: 40px; background: #070707; animation: ri-wipe .9s .2s var(--ease) both }
   & .lg-right > * { grid-area: 1/1 }
@@ -142,13 +144,13 @@
   & .lg-right.verifying .verify { visibility: visible; animation: ri-rise .7s .35s var(--ease) both }
   & .lg-right.verifying .lg-form { pointer-events: none }
   & .lg-right.verifying .lg-form > * { animation: ri-collapse .45s var(--ease) forwards !important; animation-delay: calc(var(--i, 4) * 40ms) !important }
-  & .authlog { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; line-height: 1.9; color: var(--mute); min-height: 120px }
+  & .authlog { font-family: var(--font); font-size: 12px; letter-spacing: .06em; line-height: 1.9; color: var(--mute); min-height: 120px }
   & .authlog div { display: flex; gap: 12px; animation: ri-rise .4s var(--ease) both }
   & .authlog b { margin-left: auto; font-weight: 400 }
   & .authlog .ok { color: var(--g) }
   & .authlog .fail { color: var(--err) }
   & .authlog .pend { color: var(--dim); animation: ri-blink .8s steps(1) infinite }
-  & .auth-sync { margin-top: 18px; font-family: var(--mono); font-size: 12px; letter-spacing: .06em; color: var(--g) }
+  & .auth-sync { margin-top: 18px; font-family: var(--font); font-size: 12px; letter-spacing: .06em; color: var(--g) }
 
   /* access-granted takeover (components/Wardrobe.tsx grant()) */
   & .grant { position: absolute; inset: 0; z-index: 50; display: none; place-items: center; padding: 32px; background: var(--g); color: #050505 }
@@ -162,11 +164,10 @@
   & .app.active { animation: none } /* revealed from under the access-granted panel instead */
   & .side { width: 240px; flex: none; display: flex; flex-direction: column; padding: 26px 18px 22px; border-right: 1px solid var(--line); background: rgba(5,5,5,.6); position: relative; z-index: 3 }
   & .side .wordmark { white-space: normal; align-items: flex-start; line-height: 1.25; padding-left: 4px }
-  & .side .wordmark .sq { margin-top: 4px }
   & .side-h { margin: 48px 0 12px; padding-left: 4px }
   & .nav { display: flex; flex-direction: column; gap: 2px }
   & .nav-i { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px; background: none; border: 0; padding: 11px 10px 11px 24px; color: var(--mute); font-size: 15px; text-align: left; cursor: pointer; white-space: nowrap; transition: color .3s, background-color .3s; opacity: 0; animation: ri-rise .7s var(--ease) forwards; animation-delay: calc(var(--n) * 60ms + 300ms) }
-  & .nav-i::before { content: ""; position: absolute; left: 9px; top: 50%; width: 6px; height: 6px; margin-top: -3px; background: var(--g); transform: scale(0); transition: transform .4s var(--ease) }
+  & .nav-i::before { content: ""; position: absolute; left: 4px; top: 50%; width: 15px; height: 15px; margin-top: -7.5px; background: var(--g); mask: var(--flake); transform: scale(0); transition: transform .4s var(--ease) }
   & .nav-i::after { content: ""; position: absolute; left: 24px; right: 10px; bottom: 6px; height: 1px; background: var(--line2); transform: scaleX(0); transform-origin: right; transition: transform .45s var(--ease) }
   & .nav-i:hover { color: var(--text) }
   & .nav-i:hover::after { transform: scaleX(1); transform-origin: left }
@@ -192,12 +193,12 @@
   & .search svg { width: 16px; height: 16px; fill: none; stroke: var(--mute); stroke-width: 1.5 }
   & .search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; padding: 11px 0; font-size: 15px }
   & .search input::placeholder { color: var(--dim) }
-  & .search kbd { font-family: var(--mono); font-size: 10px; color: var(--dim); border: 1px solid var(--line); padding: 1px 6px }
+  & .search kbd { font-family: var(--font); font-size: 10px; color: var(--dim); border: 1px solid var(--line); padding: 1px 6px }
   & .tb-r { display: flex; align-items: center; gap: 26px }
-  & .sel { background-color: transparent; border: 0; border-bottom: 1px solid var(--line2); padding: 8px 0; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text); border-radius: 0; outline-offset: 3px }
+  & .sel { background-color: transparent; border: 0; border-bottom: 1px solid var(--line2); padding: 8px 20px 8px 0; font-family: var(--font); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text); border-radius: 0; outline-offset: 3px }
   & .seg { display: flex; gap: 22px }
-  & .seg button { position: relative; background: none; border: 0; padding: 6px 0; color: var(--dim); cursor: pointer; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; transition: color .3s }
-  & .seg button::before { content: ""; position: absolute; left: -11px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; background: var(--g); transform: scale(0); transition: transform .35s var(--ease) }
+  & .seg button { position: relative; background: none; border: 0; padding: 6px 0; color: var(--dim); cursor: pointer; font-family: var(--font); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; transition: color .3s }
+  & .seg button::before { content: ""; position: absolute; left: -17px; top: 50%; width: 13px; height: 13px; margin-top: -6.5px; background: var(--g); mask: var(--flake); transform: scale(0); transition: transform .35s var(--ease) }
   & .seg button.on { color: var(--text) }
   & .seg button.on::before { transform: scale(1) }
   & .seg button:not(.on):hover { color: var(--mute) }
@@ -238,11 +239,11 @@
   /* table */
   & .tblwrap { overflow-x: auto }
   & .tbl { width: 100%; border-collapse: collapse }
-  & .tbl th { text-align: left; font-family: var(--mono); font-weight: 400; font-size: 11px; letter-spacing: .08em; color: var(--dim); padding: 10px 12px; border-bottom: 1px solid var(--line2); white-space: nowrap }
+  & .tbl th { text-align: left; font-family: var(--font); font-weight: 400; font-size: 11px; letter-spacing: .08em; color: var(--dim); padding: 10px 12px; border-bottom: 1px solid var(--line2); white-space: nowrap }
   & .tbl td { padding: 17px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; color: var(--mute); transition: color .25s }
-  & .tbl td.id { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; color: var(--dim) }
+  & .tbl td.id { font-family: var(--font); font-size: 11px; letter-spacing: .06em; color: var(--dim) }
   & .tbl td.nm { position: relative; padding-left: 30px; color: var(--text); font-weight: 500; max-width: 280px; overflow: hidden; text-overflow: ellipsis }
-  & .tbl td.nm::before { content: ""; position: absolute; left: 12px; top: 50%; width: 6px; height: 6px; margin-top: -3px; background: var(--g); transform: scale(0); transition: transform .35s var(--ease) }
+  & .tbl td.nm::before { content: ""; position: absolute; left: 9px; top: 50%; width: 15px; height: 15px; margin-top: -7.5px; background: var(--g); mask: var(--flake); transform: scale(0); transition: transform .35s var(--ease) }
   & .tbl .num { text-align: right }
   & .tbl tbody tr { cursor: pointer; opacity: 0; animation: ri-row .7s var(--ease) forwards; animation-delay: var(--d); outline: none }
   & .tbl tbody tr:hover td, & .tbl tbody tr:focus-visible td { color: var(--text) }
@@ -251,7 +252,7 @@
   & .tbl-foot { display: flex; justify-content: space-between; padding: 18px 12px; color: var(--dim) }
   & .tbl-foot b { color: var(--text); font-weight: 400 }
   & .empty { grid-column: 1/-1; padding: 80px 0; color: var(--dim); animation: ri-rise .6s var(--ease) both }
-  & .empty b { display: block; font-family: var(--sans); font-weight: 500; font-size: 28px; letter-spacing: -.02em; text-transform: none; color: var(--text); margin-bottom: 10px }
+  & .empty b { display: block; font-family: var(--font); font-weight: 500; font-size: 28px; letter-spacing: -.02em; text-transform: none; color: var(--text); margin-bottom: 10px }
 
   /* drawer */
   & .scrim { position: absolute; inset: 0; z-index: 29; background: rgba(0,0,0,.6); backdrop-filter: blur(3px); opacity: 0; pointer-events: none; transition: opacity .5s }
