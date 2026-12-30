@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { getSession } from "@/lib/auth";
 import { memberSession } from "@/lib/admin";
 import dbConnect from "@/lib/mongoose";
@@ -36,7 +37,7 @@ export default async function CaloriesPage({ searchParams }: PageProps<"/calorie
     const entries: FoodEntry[] = docs.filter((d) => d.day === day).map((d) => ({
         id: String(d._id), name: d.name, calories: d.calories, protein: d.protein, createdAt: d.createdAt.getTime(),
     }));
-    // the seven days ending on the shown day, oldest first, for the little bar chart
+    // the seven days ending on the shown day, oldest first, for the chart
     const week = Array.from({ length: 7 }, (_, i) => {
         const key = shiftDay(weekStart, i);
         return { day: key, calories: docs.filter((d) => d.day === key).reduce((sum, d) => sum + d.calories, 0) };
@@ -47,7 +48,8 @@ export default async function CaloriesPage({ searchParams }: PageProps<"/calorie
 
     return (
         <div className="page-in flex-1">
-            <CalorieTracker key={day} day={day} today={today} entries={entries} week={week} taken={vitamins?.taken ?? []} recents={recents} />
+            <CalorieTracker key={day} day={day} today={today} entries={entries} week={week} taken={vitamins?.taken ?? []} recents={recents}
+                recentsOpen={(await cookies()).get("recents")?.value !== "closed"} />
         </div>
     );
 }

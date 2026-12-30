@@ -76,20 +76,31 @@ function Panel({ title, about, children }: { title: string; about: string; child
 export default function NavBar({ role }: { role: Role }) {
     const path = usePathname();
     const [open, setOpen] = useState("");
+    const [snap, setSnap] = useState(false); // shut at once instead of rolling up
     const [used, setUsed] = useState(false); // the lists wait for a first visit to the bar, so pages don't prefetch their links
     const [preview, setPreview] = useState<NavPreview>();
     const [failed, setFailed] = useState(false);
-    const timer = useRef(0), mouse = useRef(false), nav = useRef<HTMLElement>(null);
+    const timer = useRef(0), mouse = useRef(false), clicked = useRef(""), nav = useRef<HTMLElement>(null);
+
+    const show = (key: string) => { setSnap(false); setOpen(key); };
 
     // a tap anywhere else closes it (a mouse closes it by leaving)
     useEffect(() => {
         if (!open) return;
-        const away = (e: PointerEvent) => !nav.current?.contains(e.target as Node) && setOpen("");
+        const away = (e: PointerEvent) => !nav.current?.contains(e.target as Node) && show("");
         document.addEventListener("pointerdown", away);
         return () => document.removeEventListener("pointerdown", away);
     }, [open]);
 
-    const close = () => { clearTimeout(timer.current); setOpen(""); };
+    const close = () => { clearTimeout(timer.current); show(""); };
+    // Off to another page: the panel is gone before the zoom between pages starts, and it stays shut while the mouse
+    // rests on the clicked link. (The zoom makes the browser lose the mouse and find it again, which looks like a new hover.)
+    const go = (href = "") => { clearTimeout(timer.current); if (mouse.current) clicked.current = href; setSnap(true); setOpen(""); };
+    function hover(href: string) {
+        if (href === clicked.current) return;
+        clicked.current = "";
+        later(panelFor(href), 100);
+    }
     function wake() {
         setUsed(true);
         // the browser keeps the answer for 30 seconds (app/api/nav/route.ts); older titles stay up while newer ones load
@@ -98,7 +109,7 @@ export default function NavBar({ role }: { role: Role }) {
     // waits a moment, so crossing the bar on the way somewhere else doesn't open it, nor does cutting a corner close it
     function later(href: string, ms: number) {
         clearTimeout(timer.current);
-        timer.current = window.setTimeout(() => setOpen(href), ms);
+        timer.current = window.setTimeout(() => show(href), ms);
     }
 
     const panels: Record<string, { about: string; columns: { title: string; items?: Item[] }[] }> = {
@@ -120,7 +131,7 @@ export default function NavBar({ role }: { role: Role }) {
     const panelFor = (key: string) => (key === "menu" || (panels[key] && matchMedia("(min-width: 640px)").matches) ? key : "");
     const stay = () => clearTimeout(timer.current);
     const tall = open === "menu" ? 10 : open ? FULL : 0; // rem
-    const ease = "duration-500 ease-[cubic-bezier(.22,.61,.36,1)] motion-reduce:transition-none";
+    const ease = snap ? "duration-0" : "duration-500 ease-[cubic-bezier(.22,.61,.36,1)] motion-reduce:transition-none";
     // the words are cut off at the bar's edge as it rolls
     const roll = `absolute inset-x-0 top-full h-72 transition-[clip-path,opacity] ${ease}`, cut = { clipPath: `inset(0 0 ${FULL - tall}rem)` };
 
@@ -128,7 +139,9 @@ export default function NavBar({ role }: { role: Role }) {
         <nav
             ref={nav}
             onPointerEnter={(e) => { if (e.pointerType === "mouse") { mouse.current = true; wake(); } }}
-            onPointerLeave={(e) => { if (e.pointerType === "mouse") { mouse.current = false; later("", 200); } }}
+            onPointerLeave={(e) => { if (e.pointerType === "mouse") { mouse.current = false; later("", 200);
+                if (e.clientY >= e.currentTarget.getBoundingClientRect().bottom || e.clientY <= 0) clicked.current = ""; // really gone, not just lost
+            } }}
             onBlur={(e) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && close()}
             onKeyDown={(e) => e.key === "Escape" && close()}
         >
@@ -141,9 +154,9 @@ export default function NavBar({ role }: { role: Role }) {
                 aria-label="UI options"
                 aria-expanded={open === "menu"}
                 aria-controls="ui-menu"
-                onPointerEnter={(e) => e.pointerType === "mouse" && later("menu", 100)}
+                onPointerEnter={(e) => e.pointerType === "mouse" && hover("menu")}
                 // a click after hovering keeps it open; a tap or Enter toggles
-                onClick={() => { stay(); setOpen(mouse.current || open !== "menu" ? "menu" : ""); }}
+                onClick={() => { stay(); show(mouse.current || open !== "menu" ? "menu" : ""); }}
                 className="absolute left-4 sm:left-[6px] top-1/2 -translate-y-1/2 after:absolute after:-inset-2 flex h-7 w-7 items-center justify-center"
             >
                 {/* over the middle of the profile sidebar's icons; the bars turn upright while it's open */}
@@ -173,9 +186,9 @@ export default function NavBar({ role }: { role: Role }) {
                             <Link
                                 href={href}
                                 aria-current={here ? "page" : undefined}
-                                onPointerEnter={(e) => e.pointerType === "mouse" && later(panelFor(href), 100)}
-                                onFocus={(e) => { if (e.target.matches(":focus-visible")) { wake(); stay(); setOpen(panelFor(href)); } }}
-                                onClick={close}
+                                onPointerEnter={(e) => e.pointerType === "mouse" && hover(href)}
+                                onFocus={(e) => { if (e.target.matches(":focus-visible")) { wake(); stay(); show(panelFor(href)); } }}
+                                onClick={() => go(href)}
                                 className={cn("block px-2.5 py-2.5 sm:py-1.5 text-xs hover:text-zinc-500 dark:hover:text-zinc-400 transition-colors aria-[current]:underline underline-offset-4 decoration-1", shown && "text-zinc-500 dark:text-zinc-400")}
                             >
                                 {label}
@@ -185,7 +198,7 @@ export default function NavBar({ role }: { role: Role }) {
                                     {used && (
                                         <Panel title={label} about={panel.about}>
                                             <div className={panel.columns.length > 1 ? "grid grid-cols-3 gap-6" : ""}>
-                                                {panel.columns.map((c) => <Column key={c.title} {...c} failed={failed} onPick={close} />)}
+                                                {panel.columns.map((c) => <Column key={c.title} {...c} failed={failed} onPick={() => go()} />)}
                                             </div>
                                         </Panel>
                                     )}

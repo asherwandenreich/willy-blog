@@ -1,3 +1,4 @@
+import { ViewTransition } from "react";
 import Link from "next/link";
 import { getSession, roleOf, OWNER_EMAIL } from "@/lib/auth";
 import dbConnect from "@/lib/mongoose";
@@ -88,9 +89,11 @@ export default async function Profile({ searchParams }: PageProps<"/profile">) {
 
   const shopping = current === "shopping" ? await loadShopping(admin ? null : session.user.id) : [];
 
-  if (current === "backend") return <main><Backend owner={session.user.email === OWNER_EMAIL} /></main>;
+  if (current === "backend") return <ViewTransition key="backend" exit="page-out" default="none"><Backend owner={session.user.email === OWNER_EMAIL} /></ViewTransition>;
   return (
-    <main key={current} className="page-in flex-1 pb-10">
+    // back from Backend, it waits for that to fade out first
+    <ViewTransition key={current} enter={{ "from-backend": "page-late", default: "none" }} default="none">
+    <main className="page-in flex-1 pb-10">
       {current === "" && <Home user={session.user} admin={admin} />}
       {current === "contribute" && (
         <Section title="Contribute a blog" about="Write it here and Willy will look it over before it goes up.">
@@ -101,5 +104,6 @@ export default async function Profile({ searchParams }: PageProps<"/profile">) {
       {current === "requests" && <BlogRequests />}
       {current === "shopping" && <Section title="Shopping"><ShoppingList items={shopping} /></Section>}
     </main>
+    </ViewTransition>
   );
 }

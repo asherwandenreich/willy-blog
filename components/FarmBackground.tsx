@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { use, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 // The Rustbreeder backdrop: walking slowly down a bright, misty vertical-farm greenhouse. Steel racks either side
 // hold tiers of white trays full of lettuce; an irrigation line with red clamps runs along each rack, grow-light
@@ -188,11 +188,22 @@ function paintPlate(c: HTMLCanvasElement, text: string, font: string) {
     g.fillText(text, c.width / 2, c.height * 0.54);
 }
 
+let heads: Promise<GLTF | undefined> | undefined;
+// the lettuce model, downloaded and unpacked once; undefined if it can't be had
+const lettuceModel = () => heads ??= new GLTFLoader().loadAsync("/models/lettuce/lettuce.glb").catch(() => { heads = undefined; return undefined; });
+let wait: Promise<unknown> | undefined;
+const lettuceHere = () => wait ??= Promise.race([lettuceModel(), new Promise((done) => setTimeout(done, 4000))]); // 4 s at most
+
 export default function FarmBackground({ kick }: { kick: RefObject<number> }) {
+    // Coming from another page of the site, that page stays up until the lettuce is here (app/template.tsx). Opened
+    // directly there's nothing to stay on, so it doesn't wait.
+    if (typeof window !== "undefined" && location.pathname !== "/rustbreeder") use(lettuceHere());
+
     const backRef = useRef<HTMLCanvasElement>(null), glRef = useRef<HTMLCanvasElement>(null);
     const [ready, setReady] = useState(false); // the lettuce is on the racks (or never will be): the boot can play
 
-    useEffect(() => {
+    // a layout effect so that the slow part, building the scene, is over before the page starts to fade in
+    useLayoutEffect(() => {
         const back = backRef.current!, canvas = glRef.current!;
         const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
         const font = getComputedStyle(canvas).getPropertyValue("--font-manjusaka").trim() || "serif";
@@ -341,8 +352,9 @@ export default function FarmBackground({ kick }: { kick: RefObject<number> }) {
             renderer.render(overlay, flatCam);
         };
 
-        new GLTFLoader().load("/models/lettuce/lettuce.glb", (gltf) => {
+        lettuceModel().then((gltf) => {
             if (gone) return;
+            if (!gltf) return setReady(true);
             const geos: Record<string, THREE.BufferGeometry> = {};
             gltf.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) geos[o.name] = (o as THREE.Mesh).geometry; });
             lettuce = Array.from({ length: VARIETIES }, (_, v) => {
@@ -361,7 +373,7 @@ export default function FarmBackground({ kick }: { kick: RefObject<number> }) {
             fillLettuce(cam);
             draw(); // the first draw is the slow one, so get it done before the boot animation starts
             setReady(true);
-        }, undefined, () => { if (!gone) setReady(true); });
+        });
 
         const frame = (now: number) => {
             raf = requestAnimationFrame(frame);

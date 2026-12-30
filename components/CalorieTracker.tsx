@@ -4,13 +4,10 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { startTransition, useEffect, useOptimistic, useRef, useState } from "react";
 import NumberFlow from "@number-flow/react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { addFoodEntry, deleteFoodEntry, setSupplementTaken } from "@/app/calories/actions";
 import { DAILY_GOAL, PROTEIN_GOAL, QUICK_FOODS, SUPPLEMENTS, dayLabel, shiftDay, type FoodEntry, type QuickFood, type SupplementId } from "@/lib/calories";
-import { AreaChart } from "@/components/charts/area-chart";
-import { Area } from "@/components/charts/area";
-import { Grid } from "@/components/charts/grid";
-import { XAxis } from "@/components/charts/x-axis";
-import { ChartTooltip } from "@/components/charts/tooltip";
+import DayChart from "./DayChart";
 
 // /calories: log what was eaten on one day and see it against the daily goal.
 // Like the shopping list, changes show at once and save in the background.
@@ -18,8 +15,7 @@ import { ChartTooltip } from "@/components/charts/tooltip";
 // the scanner (and its barcode library) only downloads once Scan is tapped
 const BarcodeScanner = dynamic(() => import("./BarcodeScanner"), { ssr: false });
 
-// Bklit's chart reveal (components/charts/area-chart.tsx): 1100 ms on this curve.
-// The goal bar uses the same so it fills up alongside the chart, and again whenever food is added.
+// How the goal bars fill up: on load, and again whenever food is added.
 const FILL = "1100ms cubic-bezier(0.85, 0, 0.15, 1)";
 
 // A goal bar: starts empty, then fills to its value after the first paint and slides whenever it changes.
@@ -39,18 +35,14 @@ function GoalBar({ value, goal, label, overIsBad = false, thin = false }: { valu
     );
 }
 
-// The round checkbox from the shopping list: an empty ring, a faint check on hover, filled once checked
-function Check({ checked }: { checked: boolean }) {
-    return (
-        <span aria-hidden className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${checked
-            ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-black"
-            : "border-zinc-400 text-transparent group-hover:text-zinc-400 dark:border-zinc-600 dark:group-hover:text-zinc-600"}`}>
-            <svg viewBox="0 0 16 16" className="h-3 w-3">
-                <path d="M3.5 8.5 6.5 11.5 12.5 4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-        </span>
-    );
-}
+// The empty round checkbox from the shopping list, with a faint check on hover
+const Ring = () => (
+    <span aria-hidden className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-zinc-400 text-transparent transition-colors group-hover:text-zinc-400 dark:border-zinc-600 dark:group-hover:text-zinc-600">
+        <svg viewBox="0 0 16 16" className="h-3 w-3">
+            <path d="M3.5 8.5 6.5 11.5 12.5 4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+    </span>
+);
 
 const sectionHead = "mb-1 flex items-baseline justify-between border-b border-zinc-200 dark:border-zinc-800 pb-1 text-sm font-bold text-zinc-500";
 
@@ -71,8 +63,8 @@ function DayArrow({ to, label, path }: { to: string | null; label: string; path:
         : <Link href={`/calories?day=${to}`} aria-label={label} className={`${look} text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-900 dark:hover:text-zinc-100`}>{icon}</Link>;
 }
 
-export default function CalorieTracker({ day, today, entries, week, taken, recents }: {
-    day: string; today: string; entries: FoodEntry[]; week: { day: string; calories: number }[]; taken: string[]; recents: QuickFood[];
+export default function CalorieTracker({ day, today, entries, week, taken, recents, recentsOpen }: {
+    day: string; today: string; entries: FoodEntry[]; week: { day: string; calories: number }[]; taken: string[]; recents: QuickFood[]; recentsOpen: boolean;
 }) {
     const [list, apply] = useOptimistic(entries, (state: FoodEntry[], update: Update) => update(state));
     const [vitamins, setVitamins] = useOptimistic(taken, (state: string[], next: string[]) => next);
@@ -88,12 +80,11 @@ export default function CalorieTracker({ day, today, entries, week, taken, recen
         });
     }
 
-    function toggleVitamin(id: SupplementId) {
-        const on = !vitamins.includes(id);
+    function take(id: SupplementId) {
         setError("");
         startTransition(async () => {
-            setVitamins(on ? [...vitamins, id] : vitamins.filter((v) => v !== id));
-            try { await setSupplementTaken(day, id, on); } catch { setError("Couldn't save that change. Refresh and try again."); }
+            setVitamins([...vitamins, id]);
+            try { await setSupplementTaken(day, id, true); } catch { setError("Couldn't save that change. Refresh and try again."); }
         });
     }
 
@@ -105,12 +96,8 @@ export default function CalorieTracker({ day, today, entries, week, taken, recen
     const total = list.reduce((sum, e) => sum + e.calories, 0);
     const protein = list.reduce((sum, e) => sum + (e.protein ?? 0), 0);
     const left = DAILY_GOAL - total;
-    // the shown day's point follows unsaved changes too; "goal" draws the dashed goal line
-    const chartData = week.map((w) => {
-        const [y, m, d] = w.day.split("-").map(Number);
-        return { date: new Date(y, m - 1, d), calories: w.day === day ? total : w.calories, goal: DAILY_GOAL };
-    });
-    const weekdays = week.map((w) => new Date(`${w.day}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }));
+    const chartData = week.map((w) => w.day === day ? { day, calories: total } : w); // follows unsaved changes too
+    const toTake = SUPPLEMENTS.filter((s) => !vitamins.includes(s.id));
 
     return (
         <main className="flex-1 px-4 pb-10">
@@ -139,19 +126,22 @@ export default function CalorieTracker({ day, today, entries, week, taken, recen
                 </div>
                 <GoalBar value={protein} goal={PROTEIN_GOAL} label="Protein" thin />
 
-                {/* the daily vitamin checkoff */}
-                <div className="mt-5 mb-8 flex flex-wrap gap-2">
-                    {SUPPLEMENTS.map((s) => {
-                        const on = vitamins.includes(s.id);
-                        return (
-                            <button key={s.id} type="button" role="checkbox" aria-checked={on} onClick={() => toggleVitamin(s.id)} title={`Take ${s.when}`}
-                                className="group flex items-center gap-2 rounded-full border border-zinc-200 dark:border-zinc-800 py-1 pl-1.5 pr-3 text-sm hover:border-zinc-400 dark:hover:border-zinc-600">
-                                <Check checked={on} />
-                                <span className={on ? "text-zinc-400 line-through" : ""}>{s.name}</span>
-                            </button>
-                        );
-                    })}
-                </div>
+                {/* the day's vitamins: each one pops away once it's taken, then the row closes up */}
+                <MotionConfig reducedMotion="user">
+                    <div className={`mt-5 mb-8 grid transition-[grid-template-rows] delay-200 duration-300 motion-reduce:transition-none ${toTake.length ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+                        <div className="relative flex min-h-0 flex-wrap gap-2">
+                            <AnimatePresence initial={false} mode="popLayout">
+                                {toTake.map((s) => (
+                                    <motion.button key={s.id} layout type="button" onClick={() => take(s.id)} title={`Take ${s.when}`} aria-label={`Mark ${s.name} as taken`}
+                                        initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: [1, 1.15, 0], opacity: [1, 1, 0] }} transition={{ duration: 0.3, layout: { delay: 0.2, duration: 0.3 } }}
+                                        className="group flex items-center gap-2 rounded-full border border-zinc-200 dark:border-zinc-800 py-1 pl-1.5 pr-3 text-sm hover:border-zinc-400 dark:hover:border-zinc-600">
+                                        <Ring />{s.name}
+                                    </motion.button>
+                                ))}
+                            </AnimatePresence>
+                        </div>
+                    </div>
+                </MotionConfig>
 
                 {error && <p role="alert" className="mb-4 text-sm text-red-600 dark:text-red-400">{error}</p>}
 
@@ -208,11 +198,18 @@ export default function CalorieTracker({ day, today, entries, week, taken, recen
                 </section>
 
                 {/* foods logged before, newest first: tap to log again. Starter foods until there's history. */}
-                <section className="mt-8">
-                    <h2 className={sectionHead}>
-                        <span>{recents.length ? "Recents" : "Suggestions"}</span>
-                        <span className="font-normal">tap to add</span>
-                    </h2>
+                {/* the cookie has the server draw it open or closed, so it doesn't jump on load */}
+                <details open={recentsOpen} className="fold group/fold mt-8"
+                    onToggle={(e) => { document.cookie = `recents=${e.currentTarget.open ? "open" : "closed"}; path=/calories; max-age=31536000; samesite=lax`; }}>
+                    <summary className={`${sectionHead} cursor-pointer list-none hover:text-zinc-900 dark:hover:text-zinc-100 [&::-webkit-details-marker]:hidden`}>
+                        <h2 className="flex items-center gap-1.5">
+                            {recents.length ? "Recents" : "Suggestions"}
+                            <svg viewBox="0 0 16 16" aria-hidden className="h-3.5 w-3.5 -rotate-90 transition-transform group-open/fold:rotate-0 motion-reduce:transition-none">
+                                <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                        </h2>
+                        <span className="font-normal group-not-open/fold:hidden">tap to add</span>
+                    </summary>
                     <ul className="divide-y divide-zinc-100 dark:divide-zinc-900">
                         {(recents.length ? recents : QUICK_FOODS).map((f) => (
                             <li key={f.name}>
@@ -227,19 +224,14 @@ export default function CalorieTracker({ day, today, entries, week, taken, recen
                             </li>
                         ))}
                     </ul>
-                </section>
+                </details>
 
-                {/* the seven days ending on the shown day (Bklit area chart); the dashed line is the goal */}
-                <section className="mt-12">
+                {/* the seven days ending on the shown day, in the site's own greys; the dashed line is the goal */}
+                <section className="mt-12 [--bk-blue:#4a7fb5] [--bk-line:var(--color-zinc-200)] [--bk-mute:var(--color-zinc-500)] [--bk-panel:var(--background)] [--bk-raised:var(--background)] dark:[--bk-blue:#6a9bcc] dark:[--bk-line:var(--color-zinc-800)]">
                     <h2 className="mb-3 text-sm font-bold text-zinc-500">Last 7 days</h2>
-                    <AreaChart data={chartData} aspectRatio="3 / 1" margin={{ top: 16, right: 12, bottom: 32, left: 12 }}>
-                        <Grid horizontal numTicksRows={4} />
-                        <Area dataKey="goal" fillOpacity={0} stroke="var(--chart-foreground-muted)" strokeWidth={1} dashFromIndex={0} dashArray="4,4" showHighlight={false} />
-                        <Area dataKey="calories" fill="var(--chart-line-primary)" fillOpacity={0.3} strokeWidth={2} showMarkers />
-                        <XAxis tickMode="data" numTicks={7} labels={weekdays} />
-                        <ChartTooltip dateLabels={weekdays}
-                            rows={(p) => [{ color: "var(--chart-line-primary)", label: "Calories", value: `${Number(p.calories).toLocaleString()} kcal` }]} />
-                    </AreaChart>
+                    <div className="h-64">
+                        <DayChart data={chartData} label="Calories" goal={DAILY_GOAL} series={[{ key: "calories", label: "Calories", color: "var(--bk-blue)", fill: 0.35 }]} />
+                    </div>
                 </section>
             </div>
         </main>

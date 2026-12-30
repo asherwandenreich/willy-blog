@@ -4,7 +4,7 @@ import { FreeTierClient, GetAccountPlanStateCommand, GetFreeTierUsageCommand } f
 import dbConnect from "@/lib/mongoose";
 import { ADMIN_EMAILS, roleOf } from "@/lib/auth";
 import { BackendShell, Ready, Terminal } from "./BackendLink";
-import VisitsChart from "./VisitsChart";
+import DayChart from "./DayChart";
 import UserButtons from "./UserButtons";
 
 // Admins only: site traffic and how much of each platform's free allowance the site uses, on one screen.
@@ -123,7 +123,10 @@ async function Dashboard() {
 
     <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-3">
       <Panel title="Traffic" sub={`last ${DAYS} days · UTC`} className="lg:col-span-2" d={0.45}>
-        {m ? <VisitsChart data={m.days} /> : failed("mongo", mongo as { error: string })}
+        {m ? <DayChart data={m.days} label="Visitors and page views" series={[
+          { key: "views", label: "Page views", color: "var(--bk-accent)", fill: 0.12 },
+          { key: "visitors", label: "Visitors", color: "var(--bk-blue)", fill: 0.35 },
+        ]} /> : failed("mongo", mongo as { error: string })}
       </Panel>
       <Panel title="Free limits" sub="used / allowance" d={0.5}>
         <ul className="flex flex-col gap-3">
@@ -193,7 +196,7 @@ export default function Backend({ owner }: { owner: boolean }) {
         <div className="flex min-h-[calc(100dvh-2rem)] flex-col gap-3 lg:h-[calc(100dvh-3rem)] lg:min-h-0">
           <div className="flex items-center justify-between">
             <h1 className="text-lg"><span className="text-(--bk-accent)">willy.work</span><span className="text-(--bk-mute)"> / </span>backend</h1>
-            <Link href="/profile" className="rounded-lg border border-(--bk-line) px-3 py-1.5 text-sm text-(--bk-mute) hover:bg-(--bk-raised) hover:text-(--bk-text)">← Back</Link>
+            <Link href="/profile" transitionTypes={["from-backend"]} className="rounded-lg border border-(--bk-line) px-3 py-1.5 text-sm text-(--bk-mute) hover:bg-(--bk-raised) hover:text-(--bk-text)">← Back</Link>
           </div>
           <Suspense fallback={<Terminal />}><Dashboard /></Suspense>
         </div>

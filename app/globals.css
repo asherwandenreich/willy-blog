@@ -202,6 +202,9 @@ body > header { view-transition-name: site-header; }
 /* The grey stand-ins only show up if the page is still not here after a moment */
 .wait { animation: wait .3s .8s backwards; }
 @keyframes wait { from { opacity: 0; } }
+/* Wardrobe and Rustbreeder: once the old page has gone they fade in over everything, the bars too */
+::view-transition-new(.cover), ::view-transition-new(.page-late) { animation: page-in .35s .35s cubic-bezier(.47, 0, .745, .715) both; transform-origin: 50% 40svh; }
+
 /* The same between separate documents: to and from /sat, whose half of this is in app/sat/index.html. The browser keeps
    the old one on screen until the new one is ready. (Safari and Chrome; elsewhere the page just changes.) */
 @view-transition { navigation: auto; types: document; }
@@ -220,8 +223,8 @@ html:active-view-transition-type(document) {
 body > header, .profile-aside { transition: transform .35s ease, opacity .35s ease, width .5s cubic-bezier(.22, .61, .36, 1); }
 /* While pages change, the browser forgets the mouse is on the sidebar, which would close and reopen it. This has it wait
    before closing, by when the mouse is found again */
-html:active-view-transition :is(.profile-aside, .profile-aside nav span),
-html:active-view-transition .profile-aside p::before { transition-delay: .6s; }
+html:active-view-transition .profile-aside { transition-delay: 0s, 0s, .6s; } /* just the width */
+html:active-view-transition .profile-aside nav span, html:active-view-transition .profile-aside p::before { transition-delay: .6s; }
 html[data-backend] body > header { transform: translateY(-100%); }
 html[data-backend] .profile-aside { transform: translateX(-100%); opacity: 0; }
 @keyframes backend-in { from { opacity: 0; transform: scale(.98); } }
@@ -247,6 +250,11 @@ html[data-backend] .profile-aside { transform: translateX(-100%); opacity: 0; }
 .bk-bar { width: 0; animation: bk-fill 3s 1s cubic-bezier(.2,.7,.2,1) forwards; }
 .backend-page.bk-leave { animation: bk-out .35s ease-in forwards; }
 .bk-rise { opacity: 0; animation: bk-rise .5s ease-out forwards; }
+/* a <details> that opens and closes smoothly (browsers without this just snap) */
+.fold { interpolate-size: allow-keywords; }
+.fold::details-content { height: 0; overflow: clip; transition: height .3s ease, content-visibility .3s allow-discrete; }
+.fold[open]::details-content { height: auto; }
+@media (prefers-reduced-motion: reduce) { .fold::details-content { transition: none; } }
 /* charts draw in from the left (clip rect) and meters fill from zero */
 .bk-reveal { transform-box: fill-box; transform-origin: left; animation: bk-reveal 1.2s .35s cubic-bezier(.65,0,.35,1) both; }
 .bk-meter { transform-origin: left; animation: bk-reveal .9s .5s cubic-bezier(.65,0,.35,1) both; }

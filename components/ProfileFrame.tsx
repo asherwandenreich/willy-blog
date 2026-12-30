@@ -20,7 +20,8 @@ const reveal = "sm:opacity-0 sm:transition-opacity sm:duration-300 sm:group-hove
 // It's a strip of icons, as thin as the top bar, that widens over the page to show their names while the mouse is on it
 // or a key has focused it. Phones and tablets can't hover, so they always see the names.
 // Tabs only change ?tab=, which loading.tsx doesn't cover, so this marks the tab and fades the old page out the moment it's
-// pressed. The old one isn't removed, so a failed load brings it back.
+// pressed. The old one isn't removed, so a failed load brings it back. Pages of their own (an href) are only marked: they
+// have a loading.tsx, or keep this page up until they're ready (app/template.tsx).
 export default function ProfileFrame({ tabs, children }: { tabs: ProfileTab[] | null; children: React.ReactNode }) {
   const router = useRouter(), path = usePathname(), asked = useSearchParams().get("tab");
   const [, start] = useTransition();
@@ -36,7 +37,7 @@ export default function ProfileFrame({ tabs, children }: { tabs: ProfileTab[] | 
   }, []);
 
   const on = !!tabs && PAGES.includes(path);
-  const pending = on ? tabs.find((t) => t.tab === opening) : undefined;
+  const pending = on ? tabs.find((t) => t.tab === opening && !t.href) : undefined;
   const shown = opening ?? leaving ?? tabs?.find((t) => t.href === path)?.tab ?? profileTab(tabs ?? [], asked);
   return (<>
     {on && (
@@ -64,7 +65,6 @@ export default function ProfileFrame({ tabs, children }: { tabs: ProfileTab[] | 
             };
             // plain <a>: /sat is a route handler serving a standalone page, not a React page
             if (href === "/sat") return <a key={tab} {...look} onClick={(e) => { if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) setLeaving(tab); }} />;
-            if (href) return <Link key={tab} {...look} />; // a page of its own, with its own loading.tsx
             if (tab === "backend") return <BackendLink key={tab} {...look} />; // has its own loading screen
             return (
               <Link key={tab} {...look} onNavigate={(e) => {
